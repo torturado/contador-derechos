@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/* Palette: official ink on white paper. Violet is the registry stamp pad; the ladder darkens as a
+   right gets closer to being lost, and only a lost right turns red. */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --panel: #f3f4f7;
+  --ink: #1a1e3a;
+  --muted: #565b72;
+  --line: #dcdee6;
+  --advertido: #cfc8ea;
+  --prometido: #7c66c4;
+  --en-tramite: #3f2a85;
+  --pendiente: #d48a00;
+  /* Amber dark enough for text on white (AA). */
+  --pendiente-text: #8a5300;
+  --perdido: #c62828;
+  --link: #3f2a85;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #10121d;
+    --panel: #191c2b;
+    --ink: #e9eaf2;
+    --muted: #a3a7ba;
+    --line: #2c3047;
+    --advertido: #3f3a6a;
+    --prometido: #8e7ad6;
+    --en-tramite: #cbbff6;
+    --pendiente: #f2b04a;
+    --pendiente-text: #f2b04a;
+    --perdido: #ff6b5e;
+    --link: #c2b5f2;
+  }
+}
+
+@theme {
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-advertido: var(--advertido);
+  --color-prometido: var(--prometido);
+  --color-en-tramite: var(--en-tramite);
+  --color-pendiente: var(--pendiente);
+  --color-pendiente-text: var(--pendiente-text);
+  --color-perdido: var(--perdido);
+  --color-link: var(--link);
+}
+
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "tnum" 1;
+    line-height: 1.55;
+  }
+
+  a {
+    color: var(--link);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/* The answer is the one loud element on the page: Archivo at its widest, heaviest cut. */
+.answer {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(3.5rem, 15vw, 9.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+}
+
+.condensed {
+  font-stretch: 82%;
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure {
+  transition: transform 160ms ease-out;
+}
+
+details[open] .disclosure {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disclosure {
+    transition: none;
+  }
+}

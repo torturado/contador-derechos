@@ -1,0 +1,56 @@
+# Checks the BOE every morning, after the gazette is out (07:30 Madrid), and commits any change to
+# src/data/boe-watch.json. The host rebuilds the site from each push. Every new BOE change also
+# opens an issue, because the site shows it as "Cambio por revisar" until an editor adds a verdict
+# to src/data/rights.ts.
+name: Check BOE
+
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: check-boe
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check BOE
+        run: pnpm --silent check:boe | tee check.log
+      # Build before committing, so a data file the site cannot render never reaches the host.
+      - run: pnpm build
+      - name: Commit data
+        run: |
+          git add src/data/boe-watch.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update BOE check $(date -u +%Y-%m-%d)"
+          git push
+      - name: Open review issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          grep '^NEW ' check.log | sed 's/^NEW /- /' > new-changes.md || true
+          if [ ! -s new-changes.md ]; then exit 0; fi
+          {
+            echo 'El BOE ha publicado cambios en leyes que vigila el contador. Hasta que tengan veredicto, la web los muestra como «Cambio por revisar».'
+            echo
+            cat new-changes.md
+            echo
+            echo 'Añade un veredicto (suprime, recorta, no_afecta o amplia) en `reviews` del derecho afectado en src/data/rights.ts.'
+          } > issue.md
+          gh issue create --title "Revisar cambios del BOE del $(date -u +%Y-%m-%d)" --body-file issue.md

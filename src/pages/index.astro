@@ -1,0 +1,232 @@
+---
+import RightEntry from '../components/RightEntry.astro';
+import Layout from '../layouts/Layout.astro';
+import { notTracked } from '../data/rights.ts';
+import { formatDateTime, formatDay, plural } from '../lib/format.ts';
+import {
+  STATUS_BACKGROUND,
+  STATUS_LABEL,
+  STATUS_ORDER,
+  VERDICT_LABEL,
+  countByStatus,
+  timeline,
+  trackedRights,
+  watch,
+} from '../lib/status.ts';
+
+const total = trackedRights.length;
+const counts = countByStatus(trackedRights);
+const lost = counts.perdido;
+const pending = counts.pendiente;
+const changes = timeline(trackedRights);
+
+// Worst first, so the bar fills from the left as rights are lost.
+const ladderDescending = [...STATUS_ORDER].reverse();
+const barRights = [...trackedRights].sort(
+  (a, b) => ladderDescending.indexOf(a.status) - ladderDescending.indexOf(b.status),
+);
+// The list follows the same order, so the bar and the list read alike.
+const listedRights = barRights;
+
+const answer = lost > 0 ? 'Sí.' : pending > 0 ? 'Por confirmar.' : 'Todavía no.';
+const answerDetail =
+  lost > 0
+    ? `El BOE ha publicado normas que suprimen o recortan ${plural(lost, 'derecho', 'derechos')} de los ${total} que partidos de izquierda y Amnistía Internacional daban por amenazados.${
+        pending === 1 ? ' Otro tiene cambios por revisar.' : pending > 1 ? ` Otros ${pending} tienen cambios por revisar.` : ''
+      }`
+    : pending > 0
+      ? `El BOE ha cambiado leyes de ${plural(pending, 'derecho', 'derechos')} desde las elecciones. Aún no hemos revisado si los recortan.`
+      : `Ninguno de los ${total} derechos que partidos de izquierda y Amnistía Internacional daban por amenazados ha cambiado en el BOE desde las elecciones del 29 de noviembre de 2026.`;
+
+const description = `${answer} Contador, con fuentes y comprobado en el BOE, de los derechos que la izquierda dice que PP y Vox van a quitar.`;
+const scannedThrough = watch.gazette.scannedThrough;
+---
+
+<Layout title="¿Han quitado PP y Vox algún derecho?" description={description}>
+  <main class="mx-auto max-w-[60rem] px-4 sm:px-8">
+    <header class="pt-6 pb-16 sm:pt-8 sm:pb-24">
+      <p class="condensed text-sm font-semibold text-muted">Contador de derechos perdidos</p>
+
+      <h1 class="mt-14 max-w-[22ch] text-2xl font-semibold leading-tight sm:mt-20 sm:text-[2rem]">
+        ¿Han quitado PP y Vox algún derecho?
+      </h1>
+      <p class={`answer mt-3 sm:mt-4 ${lost > 0 ? 'text-perdido' : ''}`}>{answer}</p>
+      <p class="mt-6 max-w-[58ch] text-lg sm:text-xl">{answerDetail}</p>
+
+      <figure class="mt-12">
+        <a
+          href="#derechos"
+          class="flex h-6 gap-[3px] no-underline"
+          aria-label="Ver los derechos vigilados y su estado"
+        >
+          {
+            barRights.map((right) => (
+              <span class={`h-full flex-1 first:rounded-l-[3px] last:rounded-r-[3px] ${STATUS_BACKGROUND[right.status]}`} title={`${right.title}: ${STATUS_LABEL[right.status]}`} />
+            ))
+          }
+        </a>
+        <figcaption>
+          <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:flex sm:flex-wrap sm:gap-x-8">
+            {
+              ladderDescending.map((status) => (
+                <div class={`flex items-center gap-2 ${counts[status] === 0 ? 'text-muted' : ''}`}>
+                  <span class={`size-2.5 shrink-0 rounded-[2px] ${STATUS_BACKGROUND[status]}`} />
+                  <dt>{STATUS_LABEL[status]}</dt>
+                  <dd class="font-semibold">{counts[status]}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </figcaption>
+      </figure>
+
+      <p class="mt-8 text-sm text-muted">
+        Comprobado en la API de datos abiertos del BOE el{' '}
+        <time datetime={watch.checkedAt} data-checked-at>{formatDateTime(watch.checkedAt)}</time>{
+          scannedThrough && <>, con el diario del {formatDay(scannedThrough)} incluido</>
+        }.
+        <span data-stale-warning hidden class="font-semibold text-pendiente-text">
+          La comprobación tiene más de dos días: puede faltar algún cambio.
+        </span>
+      </p>
+    </header>
+
+    <section aria-labelledby="cambios" class="border-t-2 border-ink py-12">
+      <h2 id="cambios" class="text-2xl font-semibold">Qué ha cambiado</h2>
+      {
+        changes.length === 0 ? (
+          <p class="mt-3 max-w-[62ch] text-muted">
+            El BOE no ha publicado ninguna norma que modifique o derogue estas leyes desde el 29 de noviembre de 2026. Cuando
+            lo haga, aparecerá aquí con la fecha, el enlace al BOE y nuestro veredicto.
+          </p>
+        ) : (
+          <ol class="mt-6 space-y-6">
+            {changes.map((change) => (
+              <li class="grid gap-x-6 sm:grid-cols-[7rem_1fr]">
+                <time class="text-sm text-muted" datetime={change.date}>
+                  {formatDay(change.date)}
+                </time>
+                <div>
+                  <p>
+                    <a href={change.url} rel="noopener" target="_blank">
+                      {change.id}
+                    </a>
+                  </p>
+                  <p class="max-w-[68ch] first-letter:uppercase">{change.text}</p>
+                  <ul class="mt-1 text-sm">
+                    {change.affects.map(({ right, review }) => (
+                      <li>
+                        <a href={`#${right.id}`}>{right.title}</a>:{' '}
+                        <span class={`font-semibold ${review ? '' : 'text-pendiente-text'}`}>
+                          {review ? VERDICT_LABEL[review.verdict] : 'pendiente de revisar'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+    </section>
+
+    <section aria-labelledby="derechos" class="border-t-2 border-ink py-12">
+      <h2 id="derechos" class="text-2xl font-semibold">Los {total} derechos que vigilamos</h2>
+      <p class="mt-3 max-w-[62ch] text-muted">
+        Cada uno es un derecho que un partido, una ONG o un medio dice que PP y Vox van a quitar, atado a la ley estatal que lo
+        recoge. Abre cualquiera para ver quién lo dice, qué proponen PP y Vox y qué ha pasado en el BOE.
+      </p>
+      <div class="mt-6 border-t border-line">
+        {listedRights.map((right) => <RightEntry right={right} />)}
+      </div>
+    </section>
+
+    <section aria-labelledby="metodo" class="border-t-2 border-ink py-12">
+      <h2 id="metodo" class="text-2xl font-semibold">Cómo contamos</h2>
+      <p class="mt-3 max-w-[62ch]">
+        Un derecho avanza por cuatro pasos. Solo el último cuenta como perdido, y solo con la norma publicada en el BOE.
+      </p>
+      <ol class="mt-6 grid gap-6 sm:grid-cols-2">
+        <li class="border-t-4 border-advertido pt-3">
+          <p class="font-semibold">1. Solo advertido</p>
+          <p class="mt-1 text-muted">Alguien avisa de que se perderá, pero ni el programa de PP ni el de Vox lo proponen.</p>
+        </li>
+        <li class="border-t-4 border-prometido pt-3">
+          <p class="font-semibold">2. En su programa</p>
+          <p class="mt-1 text-muted">El programa de PP o de Vox, o sus líderes, proponen suprimirlo o recortarlo.</p>
+        </li>
+        <li class="border-t-4 border-en-tramite pt-3">
+          <p class="font-semibold">3. En trámite</p>
+          <p class="mt-1 text-muted">
+            El Gobierno aprueba un proyecto de ley o un decreto, o un grupo registra una proposición en las Cortes.
+          </p>
+        </li>
+        <li class="border-t-4 border-perdido pt-3">
+          <p class="font-semibold">4. Perdido</p>
+          <p class="mt-1 text-muted">El BOE publica la norma que lo suprime o lo recorta.</p>
+        </li>
+      </ol>
+
+      <div class="mt-10 max-w-[62ch] space-y-4">
+        <p>
+          <strong>Qué miramos.</strong> Las leyes estatales que recogen cada derecho, a través de la API de datos abiertos
+          del BOE: si están derogadas, cada norma publicada después del 29 de noviembre de 2026 que las modifica, y cada
+          disposición general del diario cuyo título cita esas leyes o el asunto del derecho.
+        </p>
+        <p>
+          <strong>Cuándo cuenta un cambio.</strong> Cualquier norma que toque una de estas leyes aparece aquí, la apruebe quien
+          la apruebe. Mientras no la hemos leído, el derecho figura como «Cambio por revisar» y la respuesta de arriba pasa a
+          «Por confirmar», nunca a «Todavía no». Después la marcamos como «Lo suprime», «Lo recorta», «No lo toca» o «Lo
+          amplía», con una nota que lo explica. Solo las dos primeras cuentan como derecho perdido.
+        </p>
+        <p>
+          <strong>Qué no miramos.</strong> Las leyes autonómicas, las sentencias que no publica el BOE y los cambios de
+          presupuesto o de gestión que no modifican ninguna ley.
+        </p>
+      </div>
+
+      <h3 class="mt-12 text-lg font-semibold">Advertencias que no contamos</h3>
+      <ul class="mt-4 max-w-[62ch] space-y-4">
+        {
+          notTracked.map((item) => (
+            <li>
+              <p>
+                <span class="font-semibold">{item.claim}</span>{' '}
+                <span class="text-muted">
+                  (
+                  <a href={item.url} rel="noopener" target="_blank">
+                    {item.by}
+                  </a>
+                  )
+                </span>
+              </p>
+              <p class="text-muted">{item.reason}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <footer class="border-t border-line py-10 text-sm text-muted">
+      <p class="max-w-[62ch]">
+        Fuentes: <a href="https://www.boe.es/datosabiertos/" rel="noopener" target="_blank">datos abiertos del BOE</a>,
+        el <a
+          href="https://www.es.amnesty.org/fileadmin/user_upload/Manga_29N26_los_programas_frente_a_los_derechos_humanos.pdf"
+          rel="noopener"
+          target="_blank">análisis de los programas de Amnistía Internacional</a
+        > y las declaraciones enlazadas en cada derecho. Los resúmenes son nuestros; las citas entre comillas son literales.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    // The page is static, so its age is only known in the reader's browser.
+    const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
+    const checkedAt = document.querySelector<HTMLTimeElement>('[data-checked-at]');
+    const warning = document.querySelector<HTMLElement>('[data-stale-warning]');
+    if (checkedAt && warning && Date.now() - Date.parse(checkedAt.dateTime) > STALE_AFTER_MS) {
+      warning.hidden = false;
+    }
+  </script>
+</Layout>
