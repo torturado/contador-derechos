@@ -7,11 +7,22 @@ Esta web cuenta los derechos que PP y Vox han quitado según el BOE. Su valor es
 1. `git pull` en `main` y `pnpm install`.
 2. `pnpm pending:reviews` lista todos los cambios del BOE sin veredicto, agrupados por derecho. Sale con estado 1 si hay alguno. Ese listado es la cola de trabajo. Las incidencias «Revisar cambios del BOE del …» que abre `.github/workflows/check-boe.yml` solo traen los cambios nuevos de cada día (`gh issue list --state open`).
 3. Pon un veredicto a cada cambio pendiente (ver «Veredictos»).
-4. Comprueba los hitos de la legislatura (ver «Calendario»).
+4. Investiga lo que no llega por el BOE (ver «Investigación»).
 5. `pnpm build` y `pnpm lint` deben terminar sin errores, avisos ni sugerencias. `pnpm pending:reviews` debe decir «Nada pendiente de revisar», salvo lo que dejes pendiente a propósito.
 6. Publica (ver «Publicar»).
 
 No ejecutes `pnpm check:boe` para actualizar los datos: lo hace la acción de GitHub cada mañana. Ejecútalo solo después de cambiar `laws` o `keywords` de un derecho, y sube el `boe-watch.json` que genere junto con ese cambio.
+
+## Investigación
+
+Cada día, además de los cambios pendientes, busca en fuentes primarias (BOE, Congreso, Senado, La Moncloa) y en prensa de las últimas 48 horas:
+
+- la fecha de la investidura y la de la toma de posesión del Gobierno (ver «Calendario»);
+- proposiciones o proyectos de ley que cambien lo que dice `today` de un derecho (ver «Fase de cada derecho»);
+- normas que quiten o recorten uno de los derechos sin citar sus leyes ni sus palabras clave, y que por eso no haya encontrado `check:boe`. Si aparece una, no pongas veredicto: abre una incidencia con el enlace, porque hay que añadir la ley o la palabra clave al derecho;
+- avisos nuevos de partidos, sindicatos, ONG o medios sobre derechos que no vigilamos. No los añadas: apúntalos en el informe del día, porque añadir un derecho lo decide una persona.
+
+Todo lo que cambies en la web sale de una fuente que hayas abierto y leído tú, no de un resumen ni de lo que diga otro agente.
 
 ## Veredictos
 
@@ -39,6 +50,7 @@ Reglas:
 - Si un mismo cambio sale en varios derechos, cada derecho necesita su propio veredicto, y pueden ser distintos. Ahora comparten ley pensiones y bajas (la Ley General de la Seguridad Social) y protesta y expresión (el Código Penal). Un cambio en las bajas puede recortar `bajas` y no tocar `pensiones`.
 - Una coincidencia del sumario (sale como «sumario» en `pending:reviews`) suele volver días después como cambio consolidado con el mismo identificador. El veredicto que ya tenga le sirve también entonces.
 - Si una ley figura como derogada, lo normal es que también aparezca la norma que la deroga, y esa es la que lleva el veredicto. Si la sustituye otra ley que mantiene el derecho, cambia el identificador en `laws`, ejecuta `pnpm check:boe` y pon `no_afecta` a la norma que derogó la anterior. Si la ley figura como derogada sin ninguna norma que lo explique, no inventes un veredicto: déjala pendiente y cuéntalo en la incidencia.
+- Un veredicto `suprime` o `recorta` necesita dos lecturas independientes del texto del BOE, cada una de un modelo de un proveedor distinto, y la segunda sin ver la primera. Si no coinciden, no pongas ninguno.
 - Si dudas entre dos veredictos o no puedes leer el texto completo, no pongas ninguno. Deja el cambio pendiente, que la web muestra como «Por confirmar», y explica la duda en la incidencia.
 - `pnpm build` falla si un veredicto usa un identificador que no corresponde a ningún cambio encontrado para ese derecho. No toques `boe-watch.json` a mano para que compile.
 
