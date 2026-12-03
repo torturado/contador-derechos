@@ -9,7 +9,8 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
 ---
 
 <Layout
-  title="Quiniela del BOE"
+  title="Quiniela del BOE: apuesta qué derechos quitarán PP y Vox"
+  breadcrumb="Quiniela"
   description="Apuesta si todavía podrás ejercer un derecho en la fecha que elijas. La papeleta es un enlace y el BOE decide quién acierta."
 >
   <main class="page pb-16 sm:pb-24">
@@ -125,6 +126,7 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
   </main>
 
   <script>
+    import { track } from '../lib/analytics.ts';
     import { ELECTION_DATE, addDays, daysBetween, madridToday } from '../lib/days.ts';
     import { formatDay, untilLabel } from '../lib/format.ts';
     import { isIsoDate, resolveBet } from '../lib/quiniela.ts';
@@ -295,6 +297,7 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
         try {
           await navigator.clipboard.writeText(window.location.href);
           copyButton.textContent = 'Enlace copiado';
+          track({ name: 'compartir', data: { medio: 'enlace' } });
         } catch {
           copyButton.textContent = 'No se pudo copiar: copia la dirección del navegador';
         }

@@ -8,7 +8,8 @@ import ShipmentTracking from '../../components/ShipmentTracking.astro';
 import StageMeter from '../../components/StageMeter.astro';
 import Layout from '../../layouts/Layout.astro';
 import { formatDay } from '../../lib/format.ts';
-import { lawCitations, rightAnswer, rightPath } from '../../lib/right-answer.ts';
+import { citeLaws, lawCitations, rightAnswer, rightPath } from '../../lib/right-answer.ts';
+import { rightArticle } from '../../lib/seo.ts';
 import { STATUS_LABEL, checkedDay, trackedRights } from '../../lib/status.ts';
 import type { TrackedRight } from '../../lib/status.ts';
 
@@ -24,17 +25,33 @@ const citations = lawCitations(right);
 const checkedOn = formatDay(checkedDay);
 const pageUrl = new URL(rightPath(right), Astro.site).href;
 const certificatePath = `${rightPath(right)}certificado.png`;
-const title = `¿Todavía puedo ${right.stillCan}?`;
+const question = `¿Todavía puedo ${right.stillCan}?`;
+// The same sentence the page shows beside the answer, so a search result and the page never disagree.
+const answerDetail =
+  answer === 'No.' && loss
+    ? `Lo quitó el BOE del ${formatDay(loss.date)} (${loss.id}).`
+    : answer === 'Por confirmar.'
+      ? 'El BOE ha cambiado su ley y aún no hemos revisado si lo recorta.'
+      : `${citations} en vigor, comprobado en el BOE el ${checkedOn}.`;
+
+// Every other right, so no page is a dead end. The ones that hang from the same law come first: a
+// change to that law can reach them too.
+const others = trackedRights
+  .filter((other) => other.id !== right.id)
+  .map((other) => ({ right: other, sharedLaws: other.lawsWatched.filter((law) => right.laws.includes(law.id)) }))
+  .toSorted((a, b) => Number(b.sharedLaws.length > 0) - Number(a.sharedLaws.length > 0));
 ---
 
 <Layout
-  title={title}
-  description={`${answer} ${right.title}: quién dice que PP y Vox lo quitarán y qué ha publicado el BOE.`}
+  title={`${right.topic}: ¿qué ha cambiado con PP y Vox?`}
+  description={`${answer} ${answerDetail} ${right.title}: quién avisa de que PP y Vox lo quitarán y qué proponen.`}
   image={{ path: certificatePath, alt: `Certificado de vigencia en el BOE: ${right.title}` }}
+  breadcrumb={right.title}
+  describes={(page, site) => [rightArticle(right, { ...page, headline: question }, site)]}
 >
   <main class="page">
     <header class="pt-8 pb-14 sm:pt-12 sm:pb-20">
-      <h1 class="max-w-[34ch] text-xl leading-tight font-semibold text-balance sm:text-[1.75rem]">{title}</h1>
+      <h1 class="max-w-[34ch] text-xl leading-tight font-semibold text-balance sm:text-[1.75rem]">{question}</h1>
       <!-- A short answer leaves room beside it for the detail; «Por confirmar.» fills the line and the detail wraps below. -->
       <div class="answer-box mt-3 flex flex-wrap items-end gap-x-14 gap-y-7 sm:mt-5">
         <p
@@ -97,5 +114,35 @@ const title = `¿Todavía puedo ${right.stillCan}?`;
         <RightDetails right={right} />
       </div>
     </Section>
+
+    {
+      others.length > 0 && (
+        <Section id="otros" title={others.length === 1 ? 'El otro derecho' : 'Otros derechos'}>
+          <p slot="intro">
+            {others.length === 1
+              ? 'El otro derecho que vigilamos y el paso en que está.'
+              : `Los otros ${others.length} derechos que vigilamos y el paso en que está cada uno.`}
+          </p>
+          <ul class="grid border-t border-line sm:grid-cols-2 sm:gap-x-10">
+            {others.map(({ right: other, sharedLaws }) => (
+              <li class="border-b border-line py-3">
+                <a href={rightPath(other)} class="font-semibold">
+                  {other.title}
+                </a>
+                <span class="mt-1 flex items-center gap-2.5 text-sm">
+                  <StageMeter right={other} />
+                  {STATUS_LABEL[other.status]}
+                </span>
+                {sharedLaws.length > 0 && (
+                  <span class="condensed mt-1 block text-muted">
+                    {sharedLaws.length === 1 ? 'Misma ley' : 'Mismas leyes'}: {citeLaws(sharedLaws)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )
+    }
   </main>
 </Layout>

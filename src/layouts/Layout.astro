@@ -1,23 +1,40 @@
 ---
 import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 
+import type { Thing } from 'schema-dts';
+
+import { umami } from '../lib/analytics.ts';
 import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 import { formatLongDay } from '../lib/format.ts';
+import { SITE_NAME, serializeStructuredData, structuredData } from '../lib/seo.ts';
+import type { PageMeta } from '../lib/seo.ts';
 import '../styles/global.css';
 
 interface Props {
+  /** The `<title>`: what a search result shows, written for the search the page should answer. */
   title: string;
   description: string;
   /** Share card path and its alt text. Defaults to the home page card with the day count. */
   image?: { path: string; alt: string };
+  /** Name of the page in the trail from the home page. The home page passes none. */
+  breadcrumb?: string;
+  /** Structured data beyond the site, the page and its trail, which every page gets. */
+  describes?: (page: PageMeta, site: URL) => Array<Thing>;
 }
 
-const { title, description, image } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const { title, description, image, breadcrumb, describes } = Astro.props;
+const site = Astro.site;
+if (!site) {
+  throw new Error('`site` is missing from astro.config.mjs; canonical addresses and the sitemap need it.');
+}
+const canonical = new URL(Astro.url.pathname, site);
 const today = madridToday();
+const imagePath = image?.path ?? '/og.png';
 // Cards change every day; a new URL per day makes social networks fetch them again.
-const shareImage = new URL(`${image?.path ?? '/og.png'}?v=${today}`, Astro.site);
+const shareImage = new URL(`${imagePath}?v=${today}`, site);
 const shareImageAlt = image?.alt ?? 'Contador de días sin perder ningún derecho';
+const page: PageMeta = { path: Astro.url.pathname, title, description, image: new URL(imagePath, site).href, breadcrumb };
+const jsonLd = serializeStructuredData(structuredData(page, site, describes?.(page, site)));
 
 const sections = [
   { href: '/estado/', label: 'Estado' },
@@ -33,7 +50,9 @@ const sections = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -50,6 +69,17 @@ const sections = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" as="font" type="font/woff2" href={archivoLatin} crossorigin />
     <title>{title}</title>
+    <script type="application/ld+json" is:inline set:html={jsonLd} />
+    <!-- Visit counts, without cookies. Only the published host reports, so previews and local builds
+         count nothing. Addresses go without their query string: ?soy= and ?derecho= say what a reader
+         ticked or bet, and that stays in the browser. -->
+    <script
+      is:inline
+      defer
+      src={umami.scriptUrl}
+      data-website-id={umami.websiteId}
+      data-domains={site.hostname}
+      data-exclude-search="true"></script>
   </head>
   <body class="min-h-dvh bg-paper text-ink antialiased">
     <header class="page pt-4 sm:pt-6">
@@ -59,10 +89,10 @@ const sections = [
           class="py-2 text-[1.0625rem] font-bold tracking-tight text-ink no-underline [font-stretch:112%]"
           aria-current={Astro.url.pathname === '/' ? 'page' : undefined}
         >
-          Contador de derechos perdidos
+          {SITE_NAME}
         </a>
         <nav aria-label="Secciones">
-          <ul class="flex gap-x-5 font-medium">
+          <ul class="flex flex-wrap gap-x-5 font-medium">
             {
               sections.map((section) => (
                 <li>
@@ -87,6 +117,7 @@ const sections = [
     <slot />
 
     <script>
+      import { linkEvent, track } from '../lib/analytics.ts';
       import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
       import { formatLongDay, untilLabel } from '../lib/format.ts';
 
@@ -136,6 +167,24 @@ const sections = [
       }
       window.addEventListener('hashchange', openTarget);
       openTarget();
+
+      // Links that count as an event, wherever they are on the page and whenever they were added to it
+      // (see analytics.ts). A middle click opens a link too, and arrives as «auxclick».
+      function isElement(target: EventTarget | null): target is Element {
+        return target !== null && 'closest' in target;
+      }
+      function reportLink(event: MouseEvent): void {
+        if (event.type === 'auxclick' && event.button !== 1) {
+          return;
+        }
+        const link = isElement(event.target) ? event.target.closest('a') : null;
+        const linked = link ? linkEvent(link) : undefined;
+        if (linked) {
+          track(linked);
+        }
+      }
+      document.addEventListener('click', reportLink);
+      document.addEventListener('auxclick', reportLink);
     </script>
   </body>
 </html>

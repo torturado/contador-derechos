@@ -4,7 +4,7 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 
 ## Cómo funciona
 
-- `src/data/rights.ts` es la lista editorial: cada derecho (con la frase que completa «¿Todavía puedo…?»), quién avisa de que se perderá (con enlace), qué proponen PP y Vox, la ley estatal que lo recoge (identificador del BOE) y los veredictos sobre cada cambio.
+- `src/data/rights.ts` es la lista editorial: cada derecho (con la frase que completa «¿Todavía puedo…?», el nombre por el que se busca, `topic`, y el día en que entró en la lista, `listedOn`), quién avisa de que se perderá (con enlace), qué proponen PP y Vox, la ley estatal que lo recoge (identificador del BOE) y los veredictos sobre cada cambio.
 - `scripts/check-boe.ts` consulta la API de datos abiertos del BOE y escribe `src/data/boe-watch.json`:
   - si cada ley está derogada y qué normas publicadas después del 29-N la modifican (legislación consolidada);
   - qué disposiciones generales del diario citan esas leyes o las palabras clave del derecho (sumario diario, desde el 29-N);
@@ -18,15 +18,22 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 
 - `/`: la respuesta, los días sin perder ningún derecho, el ritmo de la motosierra, lo que ha publicado el BOE, el embudo del titular al BOE, los derechos, el calendario y la hemeroteca.
 - `/estado/`: los derechos como una página de estado de servidores, con una barra por día. Un día sin leer en el BOE sale en gris.
-- `/derechos/<id>/`: la ficha de cada derecho, con su certificado de vigencia (`certificado.png`, que también es su tarjeta para redes) y el seguimiento del envío, cuyo código de barras (Code 39, `src/lib/code39.ts`) lleva el identificador de la ley en el BOE y se puede leer con un escáner.
+- `/derechos/<id>/`: la ficha de cada derecho, con su certificado de vigencia (`certificado.png`, que también es su tarjeta para redes), el seguimiento del envío, cuyo código de barras (Code 39, `src/lib/code39.ts`) lleva el identificador de la ley en el BOE y se puede leer con un escáner, y la lista de los demás derechos, con los que comparten ley primero.
 - `/lista-negra/` y `/quiniela/`: funcionan en el navegador y guardan la elección en la dirección, para poder compartirla.
 
 ## Diseño
 
 - `src/styles/global.css` tiene la paleta (tinta sobre papel, el violeta del sello de registro y el rojo solo para un derecho perdido), en claro y en oscuro, y los estilos de las piezas que se repiten: la respuesta a todo el ancho, el sello con la fecha de la comprobación, el cartel de días sin perder derechos, las casillas que se marcan con una cruz y la papeleta de la quiniela. `src/lib/share-card.ts` repite los colores del modo claro para las tarjetas PNG.
-- La tipografía es Archivo, con su eje de anchura, servida desde la propia web (`@fontsource-variable/archivo`): ancha para respuestas y cifras, normal para leer y estrecha para fechas y rótulos. La web no pide nada a otros servidores.
+- La tipografía es Archivo, con su eje de anchura, servida desde la propia web (`@fontsource-variable/archivo`): ancha para respuestas y cifras, normal para leer y estrecha para fechas y rótulos. Lo único que la web pide a otro servidor es el script de Umami (ver «Buscadores y visitas»).
 - `src/components/Section.astro` da a cada sección su título en una columna lateral, y `src/components/StageMeter.astro` dibuja en cuatro casillas hasta dónde ha llegado un derecho.
 - La hoja de estilos va dentro de cada página (`inlineStylesheets` en `astro.config.mjs`), para que la primera visita no espere a otra petición.
+
+## Buscadores y visitas
+
+- Cada página tiene un `<title>` escrito para la búsqueda que debe responder y una descripción propia. El de una ficha es «`topic`: ¿qué ha cambiado con PP y Vox?»; su `<h1>` sigue siendo la pregunta «¿Todavía puedo…?», y la descripción empieza por la respuesta.
+- `src/lib/seo.ts` genera los datos estructurados (JSON-LD) que `src/layouts/Layout.astro` pone en cada página: la web y quien la publica, la página y su ruta desde la portada y, en las fichas, un `Article` con las leyes del BOE que vigila. La fecha de modificación de todas las páginas es la de la última comprobación del BOE, que es la que muestran.
+- `@astrojs/sitemap` escribe `sitemap-index.xml` con todas las páginas y esa misma fecha, y `src/pages/robots.txt.ts` lo anuncia. nginx redirige las direcciones sin barra final (`/estado`) a la que la lleva, para que cada página tenga una sola dirección.
+- Las visitas se cuentan con Umami en `umamita.derrumbar.top`, sin cookies. `src/lib/analytics.ts` tiene el identificador de la web y los eventos: `fuente_boe` (clic en un enlace a boe.es, con el identificador del documento), `compartir` (abrir el tuit o copiar el enlace de una papeleta) y `certificado` (descarga, con el derecho). Solo envía datos la web publicada (`data-domains`), y las direcciones van sin su parte `?…`, porque `?soy=` y `?derecho=` dicen lo que alguien ha marcado o apostado. El pie de la portada lo cuenta; si cambia lo que se mide, hay que cambiar también ese texto.
 
 ## Tareas
 
@@ -45,4 +52,4 @@ pnpm dev
 
 ## Publicación
 
-La web está en https://derechos.derrumbar.top, en Coolify sobre el servidor `docker`. Coolify construye el `Dockerfile` (Astro compilado y servido con nginx, con compresión gzip y `/health` para su comprobación) en cada push a `main`, que le llega por un webhook de GitHub. La comprobación diaria del BOE hace un commit cada mañana, así que la web se reconstruye a diario aunque no haya cambios.
+La web está en https://derechos.derrumbar.top, en Coolify sobre el servidor `docker`. Coolify construye el `Dockerfile` (Astro compilado y servido con nginx, con compresión gzip, la redirección a la barra final y `/health` para su comprobación) en cada push a `main`, que le llega por un webhook de GitHub. La comprobación diaria del BOE hace un commit cada mañana, así que la web se reconstruye a diario aunque no haya cambios.

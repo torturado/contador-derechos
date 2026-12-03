@@ -36,6 +36,10 @@ export interface Review {
 export interface Right {
   id: string;
   title: string;
+  /** What people call the right when they search for it: the law's common name or its subject. Opens the page title. */
+  topic: string;
+  /** ISO date the right joined this list, which is when its page was first published. */
+  listedOn: string;
   /** Completes «¿Todavía puedo …?» and «sigo pudiendo …»: a verb in the infinitive, lower case. */
   stillCan: string;
   /** What the law guarantees today, in one or two sentences. */
@@ -116,6 +120,8 @@ export const rights: Array<Right> = [
   {
     id: 'vivienda',
     title: 'Alquiler con precio limitado en zonas tensionadas',
+    topic: 'Ley de Vivienda',
+    listedOn: '2026-12-02',
     stillCan: 'alquilar a precio limitado en una zona tensionada',
     today:
       'La Ley de Vivienda permite declarar zonas de mercado tensionado, donde la renta de los nuevos contratos de alquiler puede quedar limitada por un índice de precios de referencia.',
@@ -144,6 +150,8 @@ export const rights: Array<Right> = [
   {
     id: 'ley-trans',
     title: 'Cambiar el sexo en el registro sin informes médicos',
+    topic: 'Ley trans',
+    listedOn: '2026-12-02',
     stillCan: 'cambiar el sexo en el registro sin informes médicos',
     today:
       'Desde 2023, una persona puede rectificar la mención registral del sexo sin informes médicos ni tratamientos previos. La misma ley protege a las personas LGTBI frente a la discriminación.',
@@ -165,6 +173,8 @@ export const rights: Array<Right> = [
   {
     id: 'memoria',
     title: 'Que el Estado busque a los desaparecidos del franquismo',
+    topic: 'Ley de Memoria Democrática',
+    listedOn: '2026-12-02',
     stillCan: 'pedir al Estado que busque a los desaparecidos del franquismo',
     today:
       'La Ley de Memoria Democrática reconoce a las víctimas de la guerra y la dictadura el derecho a la verdad y obliga al Estado a buscar e identificar a los desaparecidos.',
@@ -189,6 +199,8 @@ export const rights: Array<Right> = [
   {
     id: 'eutanasia',
     title: 'Pedir ayuda para morir',
+    topic: 'Ley de eutanasia',
+    listedOn: '2026-12-02',
     stillCan: 'pedir ayuda para morir',
     today:
       'La ley de eutanasia permite pedir ayuda médica para morir a quien sufre una enfermedad grave e incurable o un padecimiento crónico e imposibilitante.',
@@ -209,6 +221,8 @@ export const rights: Array<Right> = [
   {
     id: 'aborto',
     title: 'Abortar en la sanidad pública, también a los 16 y 17 años',
+    topic: 'Ley del aborto',
+    listedOn: '2026-12-02',
     stillCan: 'abortar en la sanidad pública, también con 16 o 17 años',
     today:
       'La ley permite interrumpir el embarazo a petición de la mujer en las primeras 14 semanas, y desde 2023 las mujeres de 16 y 17 años pueden hacerlo sin permiso de sus padres.',
@@ -234,6 +248,8 @@ export const rights: Array<Right> = [
   {
     id: 'violencia-machista',
     title: 'Protección integral frente a la violencia machista',
+    topic: 'Ley de Violencia de Género',
+    listedOn: '2026-12-02',
     stillCan: 'contar con la protección integral frente a la violencia machista',
     today:
       'La Ley de Violencia de Género y la ley de libertad sexual establecen juzgados especializados, medidas judiciales de protección, asistencia jurídica gratuita y centros de crisis abiertos las 24 horas.',
@@ -255,6 +271,8 @@ export const rights: Array<Right> = [
   {
     id: 'pensiones',
     title: 'Que las pensiones suban con el IPC',
+    topic: 'Pensiones y el IPC',
+    listedOn: '2026-12-02',
     stillCan: 'cobrar una pensión que sube con el IPC',
     today:
       'La Ley General de la Seguridad Social obliga a revalorizar cada año las pensiones contributivas según la inflación media del año anterior.',
@@ -288,6 +306,8 @@ export const rights: Array<Right> = [
   {
     id: 'protesta',
     title: 'Manifestarse sin penas desproporcionadas',
+    topic: 'Derecho de manifestación',
+    listedOn: '2026-12-02',
     stillCan: 'manifestarme sin penas desproporcionadas',
     today:
       'El Código Penal castiga como desórdenes públicos alterar la paz pública actuando en grupo con violencia o intimidación. Manifestarse de forma pacífica no es delito.',
@@ -309,6 +329,8 @@ export const rights: Array<Right> = [
   {
     id: 'expresion',
     title: 'Criticar a España, sus símbolos y la Corona',
+    topic: 'Injurias a la Corona',
+    listedOn: '2026-12-02',
     stillCan: 'criticar a España, sus símbolos y la Corona',
     today:
       'El Código Penal castiga las ofensas y ultrajes a España y a sus símbolos, y las injurias a la Corona. El Comité de Derechos Humanos de la ONU pidió en 2025 derogar estos delitos.',
@@ -328,6 +350,8 @@ export const rights: Array<Right> = [
   {
     id: 'asilo',
     title: 'Pedir asilo con garantías y no ser devuelto en caliente',
+    topic: 'Derecho de asilo',
+    listedOn: '2026-12-02',
     stillCan: 'pedir asilo con garantías',
     today:
       'La Ley de Asilo garantiza que quien pide protección internacional tenga un procedimiento individual, asistencia letrada e intérprete, y no sea devuelto a un país donde corra peligro.',
@@ -349,6 +373,8 @@ export const rights: Array<Right> = [
   {
     id: 'arraigo',
     title: 'Regularizarse por arraigo tras años en España',
+    topic: 'Arraigo',
+    listedOn: '2026-12-02',
     stillCan: 'regularizarme por arraigo tras años en España',
     today:
       'La Ley de Extranjería y su reglamento permiten que una persona en situación irregular obtenga la residencia por arraigo social, sociolaboral, socioformativo o familiar.',
@@ -369,6 +395,8 @@ export const rights: Array<Right> = [
   {
     id: 'velo-integral',
     title: 'Llevar burka o nicab en la calle',
+    topic: 'Burka y nicab',
+    listedOn: '2026-12-02',
     stillCan: 'llevar burka o nicab en la calle',
     today:
       'Ninguna ley estatal prohíbe llevar velo integral en la vía pública. La Ley de Libertad Religiosa protege la libertad de manifestar las propias creencias.',
@@ -389,6 +417,8 @@ export const rights: Array<Right> = [
   {
     id: 'sanidad',
     title: 'Ir al médico de la sanidad pública sin residencia legal',
+    topic: 'Sanidad universal',
+    listedOn: '2026-12-03',
     stillCan: 'ir al médico de la sanidad pública sin tener residencia legal',
     today:
       'La Ley de cohesión y calidad del Sistema Nacional de Salud reconoce a las personas extranjeras sin residencia legal el derecho a la atención sanitaria con cargo a fondos públicos, en las mismas condiciones que a las españolas. Un real decreto de 2026 regula cómo se reconoce.',
@@ -419,6 +449,8 @@ export const rights: Array<Right> = [
   {
     id: 'ingreso-minimo',
     title: 'Cobrar el ingreso mínimo vital sin ser español',
+    topic: 'Ingreso mínimo vital',
+    listedOn: '2026-12-03',
     stillCan: 'cobrar el ingreso mínimo vital sin tener la nacionalidad española',
     today:
       'La ley del ingreso mínimo vital lo reconoce a quien vive en un hogar sin recursos suficientes y lleva al menos un año de residencia legal y efectiva en España, sea cual sea su nacionalidad.',
@@ -455,6 +487,8 @@ export const rights: Array<Right> = [
   {
     id: 'contrato-indefinido',
     title: 'Que el contrato sea indefinido salvo causa justificada',
+    topic: 'Reforma laboral',
+    listedOn: '2026-12-03',
     stillCan: 'exigir un contrato indefinido si la empresa no justifica el temporal',
     today:
       'Desde la reforma laboral de 2021, el Estatuto de los Trabajadores presume que todo contrato es indefinido. Solo cabe uno temporal por circunstancias de la producción o para sustituir a otra persona, y quien es contratado sin cumplir esas reglas pasa a ser fijo.',
@@ -485,6 +519,8 @@ export const rights: Array<Right> = [
   {
     id: 'bajas',
     title: 'Que solo la sanidad pública te dé el alta de una baja',
+    topic: 'Bajas médicas y mutuas',
+    listedOn: '2026-12-03',
     stillCan: 'seguir de baja por enfermedad común hasta que me dé el alta la sanidad pública',
     today:
       'En una baja por enfermedad común, el alta la da el médico del servicio público de salud o la inspección médica de la Seguridad Social. Las mutuas pueden proponer el alta, pero no darla.',
@@ -524,6 +560,8 @@ export const rights: Array<Right> = [
   {
     id: 'padron',
     title: 'Empadronarse donde se vive, con o sin papeles',
+    topic: 'Empadronamiento sin papeles',
+    listedOn: '2026-12-03',
     stillCan: 'empadronarme donde vivo aunque no tenga papeles',
     today:
       'La Ley de Bases del Régimen Local obliga a toda persona que vive en España a inscribirse en el padrón del municipio donde reside, sin exigir residencia legal.',

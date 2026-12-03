@@ -4,6 +4,7 @@
 import { ELECTION_DATE, daysBetween, madridToday } from './days.ts';
 import { formatDay } from './format.ts';
 import { latestRightLoss } from './status.ts';
+import type { WatchedLaw } from './boe-watch.ts';
 import type { Finding, TrackedRight } from './status.ts';
 
 export interface RightAnswer {
@@ -15,8 +16,15 @@ export interface RightAnswer {
   shareTemplate?: string;
 }
 
+const lawList = new Intl.ListFormat('es', { type: 'conjunction' });
+
+/** «Ley 12/2023», «Ley Orgánica 1/2004 y Ley Orgánica 10/2022» or «A, B y C». */
+export function citeLaws(laws: Array<WatchedLaw>): string {
+  return lawList.format(laws.map((law) => `${law.rank} ${law.number}`));
+}
+
 export function lawCitations(right: TrackedRight): string {
-  return right.lawsWatched.map((law) => `${law.rank} ${law.number}`).join(' y ');
+  return citeLaws(right.lawsWatched);
 }
 
 export function rightAnswer(right: TrackedRight): RightAnswer {
