@@ -2,13 +2,15 @@
 import RightEntry from '../components/RightEntry.astro';
 import Layout from '../layouts/Layout.astro';
 import { notTracked } from '../data/rights.ts';
-import { formatDateTime, formatDay, plural } from '../lib/format.ts';
+import { daysBetween, formatDateTime, formatDay, madridToday, plural } from '../lib/format.ts';
 import {
+  ELECTION_DATE,
   STATUS_BACKGROUND,
   STATUS_LABEL,
   STATUS_ORDER,
   VERDICT_LABEL,
   countByStatus,
+  latestLoss,
   timeline,
   trackedRights,
   watch,
@@ -40,6 +42,12 @@ const answerDetail =
 
 const description = `${answer} Contador, con fuentes y comprobado en el BOE, de los derechos que la izquierda dice que PP y Vox van a quitar.`;
 const scannedThrough = watch.gazette.scannedThrough;
+
+// The streak restarts on the BOE date of the newest change that cuts a right. The build date gives
+// the first value; the browser recomputes it, because the page can be served for days after a build.
+const lastLoss = latestLoss(changes);
+const streakStart = lastLoss?.date ?? ELECTION_DATE;
+const streakDays = daysBetween(streakStart, madridToday());
 ---
 
 <Layout title="¿Han quitado PP y Vox algún derecho?" description={description}>
@@ -52,6 +60,30 @@ const scannedThrough = watch.gazette.scannedThrough;
       </h1>
       <p class={`answer mt-3 sm:mt-4 ${lost > 0 ? 'text-perdido' : ''}`}>{answer}</p>
       <p class="mt-6 max-w-[58ch] text-lg sm:text-xl">{answerDetail}</p>
+
+      <div class="mt-10 flex max-w-[34rem] items-stretch border-2 border-ink" data-streak data-since={streakStart}>
+        <p class="streak-number flex min-w-[2.2ch] items-center justify-center bg-ink px-4 text-paper" data-streak-days>
+          {streakDays}
+        </p>
+        <div class="px-4 py-3">
+          <p class="text-lg font-semibold leading-snug">
+            <span data-streak-unit>{streakDays === 1 ? 'día' : 'días'}</span> sin perder ningún derecho
+          </p>
+          <p class="mt-1 text-sm text-muted">
+            {
+              lastLoss ? (
+                <>
+                  Desde el {formatDay(lastLoss.date)}, cuando el BOE publicó{' '}
+                  <a href={lastLoss.url} rel="noopener" target="_blank">{lastLoss.id}</a>.
+                </>
+              ) : (
+                <>Desde las elecciones del 29-N.</>
+              )
+            }
+            {pending > 0 && <span class="font-semibold text-pendiente-text"> Si un cambio por revisar recorta un derecho, vuelve a cero.</span>}
+          </p>
+        </div>
+      </div>
 
       <figure class="mt-12">
         <a
@@ -221,6 +253,17 @@ const scannedThrough = watch.gazette.scannedThrough;
   </main>
 
   <script>
+    import { daysBetween, madridToday } from '../lib/format.ts';
+
+    const streak = document.querySelector<HTMLElement>('[data-streak]');
+    const streakDays = streak?.querySelector('[data-streak-days]');
+    const streakUnit = streak?.querySelector('[data-streak-unit]');
+    if (streak?.dataset.since && streakDays && streakUnit) {
+      const days = daysBetween(streak.dataset.since, madridToday());
+      streakDays.textContent = String(days);
+      streakUnit.textContent = days === 1 ? 'día' : 'días';
+    }
+
     // The page is static, so its age is only known in the reader's browser.
     const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
     const checkedAt = document.querySelector<HTMLTimeElement>('[data-checked-at]');

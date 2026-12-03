@@ -92,6 +92,15 @@
   letter-spacing: -0.025em;
 }
 
+/* The streak plate borrows the answer's cut, like the number on a workplace safety board. */
+.streak-number {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(2.75rem, 10vw, 4rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
 .condensed {
   font-stretch: 82%;
 }

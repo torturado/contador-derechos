@@ -6,6 +6,9 @@ import type { WatchedLaw } from './boe-watch.ts';
 
 export const watch = boeWatchSchema.parse(watchJson);
 
+/** Day of the general election; the streak of days without a lost right starts here. */
+export const ELECTION_DATE = '2026-11-29';
+
 /** Where a right stands. `pendiente` means the BOE changed one of its laws and nobody has judged it yet. */
 export type Status = Stage | 'pendiente' | 'perdido';
 
@@ -129,4 +132,9 @@ export function timeline(list: Array<TrackedRight>): Array<TimelineEntry> {
     }
   }
   return [...entries.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id, 'en', { numeric: true }));
+}
+
+/** The newest BOE change with a verdict that cuts a right, from a newest-first timeline. */
+export function latestLoss(entries: Array<TimelineEntry>): TimelineEntry | undefined {
+  return entries.find((entry) => entry.affects.some(({ review }) => review && LOSS_VERDICTS.has(review.verdict)));
 }
