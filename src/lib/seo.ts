@@ -124,5 +124,5 @@ export function structuredData(page: PageMeta, site: URL, extra: Array<Thing> = 
 
 /** Serialised for a `<script type="application/ld+json">`: «<» is escaped so no value can close the tag. */
 export function serializeStructuredData(graph: Graph): string {
-  return JSON.stringify(graph).replaceAll('<', String.raw`<`);
+  return JSON.stringify(graph).replaceAll('<', String.raw`\u003c`);
 }
