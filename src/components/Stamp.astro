@@ -1,0 +1,17 @@
+---
+// Registry stamp with the date and time of the last BOE check. It repeats what CheckedAt.astro says in
+// words, so it is hidden from screen readers.
+import { formatDay } from '../lib/format.ts';
+import { checkedDay, watch } from '../lib/status.ts';
+
+interface Props {
+  class?: string;
+}
+
+const time = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }).format(new Date(watch.checkedAt));
+---
+
+<p class:list={['stamp', Astro.props.class]} aria-hidden="true">
+  <span>Comprobado en el BOE</span>
+  <span class="stamp-date">{formatDay(checkedDay)}, {time}</span>
+</p>

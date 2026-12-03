@@ -1,4 +1,16 @@
 @import "tailwindcss";
+/* Archivo with its width axis, served from this site. Layout.astro preloads the Latin file. */
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Shown for an instant if the font is late. The overrides are Archivo's own vertical metrics
+   (ascender 878, descender 210 on 1000 units), so lines keep their height when it arrives. */
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+  ascent-override: 87.8%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
 
 /* Palette: official ink on white paper. Violet is the registry stamp pad; the ladder darkens as a
    right gets closer to being lost, and only a lost right turns red. */
@@ -19,6 +31,16 @@
   --link: #3f2a85;
   /* Only the status page uses green: the parody needs the colour every status page uses. */
   --operativo: #1f7a4d;
+  /* Text on an ink plate, where --muted and --pendiente-text are too dark to read. */
+  --on-ink-muted: #c3c6d8;
+  --on-ink-pendiente: #f2b04a;
+  /* Text on an amber plate, in both schemes. */
+  --on-pendiente: #1a1e3a;
+  --shadow: rgb(26 30 58 / 0.18);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Heights animate to and from `auto` where the browser supports it; elsewhere they snap. */
+  interpolate-size: allow-keywords;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -37,11 +59,14 @@
     --perdido: #ff6b5e;
     --link: #c2b5f2;
     --operativo: #4cc38a;
+    --on-ink-muted: #4b4f66;
+    --on-ink-pendiente: #8a5300;
+    --shadow: rgb(0 0 0 / 0.5);
   }
 }
 
 @theme {
-  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo Variable", "Archivo Fallback", ui-sans-serif, system-ui, sans-serif;
   --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
@@ -55,6 +80,9 @@
   --color-perdido: var(--perdido);
   --color-link: var(--link);
   --color-operativo: var(--operativo);
+  --color-on-ink-muted: var(--on-ink-muted);
+  --color-on-ink-pendiente: var(--on-ink-pendiente);
+  --color-on-pendiente: var(--on-pendiente);
 }
 
 @layer base {
@@ -62,6 +90,8 @@
     background: var(--paper);
     color: var(--ink);
     -webkit-text-size-adjust: 100%;
+    /* Every control has its own pressed state below, so the browser's grey flash is not needed. */
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -76,8 +106,28 @@
     text-underline-offset: 0.18em;
   }
 
-  a:hover {
-    text-decoration-thickness: 2px;
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  a:active {
+    opacity: 0.65;
+  }
+
+  a,
+  button,
+  summary,
+  label {
+    /* No double-tap zoom on controls, so a tap acts at once. */
+    touch-action: manipulation;
+  }
+
+  button,
+  summary {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   :focus-visible {
@@ -85,73 +135,323 @@
     outline-offset: 3px;
     border-radius: 2px;
   }
+
+  summary {
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
-/* The answer is the one loud element on the page: Archivo at its widest, heaviest cut. */
+/* Page column shared by the masthead and every page. */
+@utility page {
+  margin-inline: auto;
+  max-width: 76rem;
+  padding-inline: 1rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+
+/* Archivo's three widths, one job each: expanded for answers and counts, normal for reading,
+   condensed for the small print of a form (dates, captions, field names). */
+@utility expanded {
+  font-stretch: 125%;
+  font-weight: 800;
+}
+
+@utility condensed {
+  font-stretch: 80%;
+}
+
+/* The answer is the one loud element on the page. It fills the width of its container: --fit is the
+   font size, in hundredths of that width, at which each answer spans it. */
+.answer-box {
+  container-type: inline-size;
+}
+
 .answer {
   font-stretch: 125%;
   font-weight: 800;
-  /* «Por confirmar.» is the longest answer and must fit a 320px screen. */
-  font-size: clamp(2.5rem, 13vw, 9.5rem);
-  line-height: 0.92;
-  letter-spacing: -0.025em;
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-size: min(calc(var(--fit) * 1cqi), 17rem);
+  /* The expanded cut starts each line a little inside its box; pull it back to the margin. */
+  margin-left: -0.045em;
 }
 
-/* The streak plate borrows the answer's cut, like the number on a workplace safety board. */
-.streak-number {
+.answer[data-answer="Todavía no."] {
+  --fit: 14.8;
+}
+
+.answer[data-answer="Por confirmar."] {
+  --fit: 12.1;
+}
+
+.answer[data-answer="Sí."],
+.answer[data-answer="No."] {
+  --fit: 44;
+}
+
+/* Registry stamp with the date of the last check. One stamp per page, struck once on load. */
+.stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5em 0.9em 0.55em;
+  border: 0.2em solid currentColor;
+  border-radius: 0.5em;
+  outline: 0.07em solid currentColor;
+  outline-offset: 0.16em;
+  color: var(--en-tramite);
+  font-stretch: 112%;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.88;
+  rotate: -7deg;
+  animation: stamp-strike 220ms var(--ease-out) 450ms backwards;
+}
+
+.stamp-date {
+  margin-top: 0.35em;
+  padding-top: 0.3em;
+  border-top: 0.12em solid currentColor;
+  font-size: 0.72em;
+  align-self: stretch;
+  text-align: center;
+}
+
+/* An old check keeps its date but loses the registry ink. Layout.astro sets data-stale. */
+:root[data-stale] .stamp {
+  color: var(--pendiente-text);
+}
+
+@keyframes stamp-strike {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
+@keyframes stamp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation-name: stamp-fade;
+  }
+}
+
+/* «Días sin perder ningún derecho»: a workplace safety board, with one hanging card per digit. */
+.streak-digit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 1.15em;
+  padding: 0.3em 0.12em 0.14em;
+  border-radius: 0.07em;
+  background: var(--paper);
+  color: var(--ink);
   font-stretch: 125%;
   font-weight: 800;
-  font-size: clamp(2.75rem, 10vw, 4rem);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-.condensed {
-  font-stretch: 82%;
+/* The hole each card hangs from. */
+.streak-digit::before {
+  content: "";
+  position: absolute;
+  top: 0.09em;
+  left: 50%;
+  width: 0.09em;
+  height: 0.09em;
+  border-radius: 50%;
+  background: var(--ink);
+  translate: -50% 0;
 }
 
-summary {
-  list-style: none;
-}
-
-summary::-webkit-details-marker {
-  display: none;
-}
-
+/* Rows that open: the chevron turns and the panel grows from the row. */
 .disclosure {
-  transition: transform 160ms ease-out;
+  transition: rotate 180ms var(--ease-out);
 }
 
-details[open] .disclosure {
-  transform: rotate(90deg);
+details[open] > summary .disclosure {
+  rotate: 90deg;
+}
+
+details::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  transition:
+    block-size 240ms var(--ease-out),
+    content-visibility 240ms allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .disclosure {
+  .disclosure,
+  details::details-content {
     transition: none;
   }
 }
 
-/* Funnel counts: the streak plate's cut, one step smaller. */
-.funnel-number {
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: 2rem;
-  line-height: 1;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
+/* Buttons. The primary one is an ink plate; the quiet one is its outline. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.15rem;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    transition: scale 120ms var(--ease-out);
+  }
+
+  .btn:active {
+    scale: 0.97;
+    opacity: 1;
+  }
+
+  .btn-quiet {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+    }
+
+    .btn-quiet:hover {
+      background: var(--panel);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+  }
 }
 
-/* The quiniela verdict uses the answer's cut, sized for the bordered ticket. */
-.verdict {
-  font-stretch: 125%;
-  font-weight: 800;
-  font-size: clamp(2.25rem, 10vw, 5rem);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
+/* A box to mark with a cross, as on a paper form. The input stays in place, invisible, so the label,
+   the keyboard and the form all still work. */
+.mark-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.mark-box input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mark-box svg {
+  width: 100%;
+  height: 100%;
+  stroke-dasharray: 23;
+  stroke-dashoffset: 23;
+  transition: stroke-dashoffset 140ms var(--ease-out);
+}
+
+.mark-box:has(:checked) svg {
+  stroke-dashoffset: 0;
+}
+
+.mark-box:has(:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark-box svg {
+    transition: none;
+  }
 }
 
 /* BOE identifiers break at their hyphens otherwise, which splits one reference across lines. */
 .boe-id {
   white-space: nowrap;
+}
+
+/* Verbatim quotes: no italics (Archivo's italic is not loaded), set off by a rule and their size. */
+.quote {
+  border-left: 3px solid var(--advertido);
+  padding-left: 0.9em;
+  text-wrap: pretty;
+}
+
+/* A quiniela slip: the bet above the perforation, the result below. The outline is an inset shadow so
+   the two notches can bite into it. */
+.ticket {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ticket-tear {
+  position: relative;
+  margin-inline: 2px;
+  border-top: 2px dashed var(--ink);
+}
+
+.ticket-tear::before,
+.ticket-tear::after {
+  content: "";
+  position: absolute;
+  top: -0.8125rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.ticket-tear::before {
+  left: -0.875rem;
+}
+
+.ticket-tear::after {
+  right: -0.875rem;
+}
+
+/* quiniela.astro sets data-ticket-pending while a ticket from the address is still to be drawn. */
+:root[data-ticket-pending] .ticket-form {
+  visibility: hidden;
 }

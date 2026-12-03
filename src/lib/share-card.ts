@@ -26,6 +26,10 @@ export const STATUS_COLOR: Record<Status, string> = {
 };
 /** Amber dark enough for text on white, the --pendiente-text token. */
 export const PENDING_TEXT = '#8a5300';
+/** Registry stamp ink, the --en-tramite violet: the darkest of the ladder. */
+export const STAMP_INK = '#3f2a85';
+/** Small print on an ink plate, the --on-ink-muted token. */
+export const ON_INK_MUTED = '#c3c6d8';
 
 export type Style = Record<string, string | number>;
 

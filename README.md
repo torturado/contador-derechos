@@ -18,8 +18,15 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 
 - `/`: la respuesta, los días sin perder ningún derecho, el ritmo de la motosierra, lo que ha publicado el BOE, el embudo del titular al BOE, los derechos, el calendario y la hemeroteca.
 - `/estado/`: los derechos como una página de estado de servidores, con una barra por día. Un día sin leer en el BOE sale en gris.
-- `/derechos/<id>/`: la ficha de cada derecho, con su certificado de vigencia (`certificado.png`, que también es su tarjeta para redes) y el seguimiento del envío.
+- `/derechos/<id>/`: la ficha de cada derecho, con su certificado de vigencia (`certificado.png`, que también es su tarjeta para redes) y el seguimiento del envío, cuyo código de barras (Code 39, `src/lib/code39.ts`) lleva el identificador de la ley en el BOE y se puede leer con un escáner.
 - `/lista-negra/` y `/quiniela/`: funcionan en el navegador y guardan la elección en la dirección, para poder compartirla.
+
+## Diseño
+
+- `src/styles/global.css` tiene la paleta (tinta sobre papel, el violeta del sello de registro y el rojo solo para un derecho perdido), en claro y en oscuro, y los estilos de las piezas que se repiten: la respuesta a todo el ancho, el sello con la fecha de la comprobación, el cartel de días sin perder derechos, las casillas que se marcan con una cruz y la papeleta de la quiniela. `src/lib/share-card.ts` repite los colores del modo claro para las tarjetas PNG.
+- La tipografía es Archivo, con su eje de anchura, servida desde la propia web (`@fontsource-variable/archivo`): ancha para respuestas y cifras, normal para leer y estrecha para fechas y rótulos. La web no pide nada a otros servidores.
+- `src/components/Section.astro` da a cada sección su título en una columna lateral, y `src/components/StageMeter.astro` dibuja en cuatro casillas hasta dónde ha llegado un derecho.
+- La hoja de estilos va dentro de cada página (`inlineStylesheets` en `astro.config.mjs`), para que la primera visita no espere a otra petición.
 
 ## Tareas
 
@@ -38,4 +45,4 @@ pnpm dev
 
 ## Publicación
 
-La web está en https://derechos.derrumbar.top, en Coolify sobre el servidor `docker`. Coolify construye el `Dockerfile` (Astro compilado y servido con nginx, con `/health` para su comprobación) en cada push a `main`, que le llega por un webhook de GitHub. La comprobación diaria del BOE hace un commit cada mañana, así que la web se reconstruye a diario aunque no haya cambios.
+La web está en https://derechos.derrumbar.top, en Coolify sobre el servidor `docker`. Coolify construye el `Dockerfile` (Astro compilado y servido con nginx, con compresión gzip y `/health` para su comprobación) en cada push a `main`, que le llega por un webhook de GitHub. La comprobación diaria del BOE hace un commit cada mañana, así que la web se reconstruye a diario aunque no haya cambios.

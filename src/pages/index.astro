@@ -1,6 +1,9 @@
 ---
 import CheckedAt from '../components/CheckedAt.astro';
 import RightEntry from '../components/RightEntry.astro';
+import Section from '../components/Section.astro';
+import StageMeter from '../components/StageMeter.astro';
+import Stamp from '../components/Stamp.astro';
 import Layout from '../layouts/Layout.astro';
 import { milestones } from '../data/milestones.ts';
 import { amnestySetbacks, notTracked } from '../data/rights.ts';
@@ -62,7 +65,7 @@ const pastRecord = pastStreaks.length > 0 ? Math.max(...pastStreaks) : undefined
 const inProgramme = trackedRights.filter((right) => right.stage !== 'advertido' || right.status === 'perdido').length;
 const inParliament = trackedRights.filter((right) => right.stage === 'en_tramite' || right.status === 'perdido').length;
 const funnel = [
-  { count: amnestySetbacks.count, bar: 'bg-line', text: 'retrocesos en los programas de PP y Vox, según Amnistía Internacional', url: amnestySetbacks.url },
+  { count: amnestySetbacks.count, bar: 'bg-muted', text: 'retrocesos en los programas de PP y Vox, según Amnistía Internacional', url: amnestySetbacks.url },
   { count: total, bar: 'bg-advertido', text: 'derechos concretos que vigilamos, cada uno atado a una ley estatal' },
   { count: inProgramme, bar: 'bg-prometido', text: 'están en el programa de PP o de Vox' },
   { count: inParliament, bar: 'bg-en-tramite', text: 'tienen una norma en trámite o ya publicada' },
@@ -70,6 +73,30 @@ const funnel = [
 ];
 const funnelMax = Math.max(...funnel.map((step) => step.count));
 const cuttingChanges = changes.filter((change) => change.affects.some(({ review }) => review && LOSS_VERDICTS.has(review.verdict))).length;
+
+// The four steps of «Cómo contamos», each drawn with the meter the lists use.
+const ladder = [
+  {
+    right: { status: 'advertido', stage: 'advertido' },
+    label: 'Solo advertido',
+    text: 'Alguien avisa de que se perderá, pero ni el programa de PP ni el de Vox lo proponen.',
+  },
+  {
+    right: { status: 'prometido', stage: 'prometido' },
+    label: 'En su programa',
+    text: 'El programa de PP o de Vox, o sus líderes, proponen suprimirlo o recortarlo.',
+  },
+  {
+    right: { status: 'en_tramite', stage: 'en_tramite' },
+    label: 'En trámite',
+    text: 'El Gobierno aprueba un proyecto de ley o un decreto, o un grupo registra una proposición en las Cortes.',
+  },
+  {
+    right: { status: 'perdido', stage: 'en_tramite' },
+    label: 'Perdido',
+    text: 'El BOE publica la norma que lo suprime o lo recorta.',
+  },
+] as const;
 
 // Every distinct warning, once, with the rights it named. One article can warn about several rights.
 const prophecies = [
@@ -88,74 +115,78 @@ const prophecies = [
 ---
 
 <Layout title="¿Han quitado PP y Vox algún derecho?" description={description}>
-  <main class="mx-auto max-w-[60rem] px-4 sm:px-8">
-    <header class="pb-16 sm:pb-24">
-      <h1 class="mt-14 max-w-[22ch] text-2xl font-semibold leading-tight sm:mt-20 sm:text-[2rem]">
-        ¿Han quitado PP y Vox algún derecho?
-      </h1>
-      <p class={`answer mt-3 sm:mt-4 ${lost > 0 ? 'text-perdido' : ''}`}>{answer}</p>
-      <p class="mt-6 max-w-[58ch] text-lg sm:text-xl">{answerDetail}</p>
-
-      <div class="mt-10 flex max-w-[34rem] items-stretch border-2 border-ink" data-streak>
-        <p
-          class="streak-number flex min-w-[2.2ch] items-center justify-center bg-ink px-4 text-paper"
-          data-days-since={streakStart}
-          data-streak-days
-        >
-          {streakDays}
-        </p>
-        <div class="px-4 py-3">
-          <p class="text-lg font-semibold leading-snug">
-            <span data-streak-unit>{streakDays === 1 ? 'día' : 'días'}</span> sin perder ningún derecho
-          </p>
-          <p class="mt-1 text-sm text-muted">
-            {
-              lastLoss ? (
-                <>
-                  Desde el {formatDay(lastLoss.date)}, cuando el BOE publicó{' '}
-                  <a class="boe-id" href={lastLoss.url} rel="noopener" target="_blank">{lastLoss.id}</a>.
-                </>
-              ) : (
-                <>Desde las elecciones del 29-N.</>
-              )
-            }
-            {
-              pastRecord !== undefined && (
-                <>
-                  {' '}Récord:{' '}
-                  <span class="whitespace-nowrap"><span data-record={pastRecord}>{Math.max(pastRecord, streakDays)}</span> días</span>.
-                </>
-              )
-            }
-            {pending > 0 && <span class="font-semibold text-pendiente-text"> Si un cambio por revisar recorta un derecho, vuelve a cero.</span>}
-          </p>
-        </div>
+  <main class="page">
+    <header class="pt-8 pb-14 sm:pt-12 sm:pb-20">
+      <div class="answer-box relative">
+        <h1 class="max-w-[22ch] text-xl leading-tight font-semibold text-balance sm:max-w-none sm:text-[1.75rem]">
+          ¿Han quitado PP y Vox algún derecho?
+        </h1>
+        <p class:list={['answer mt-3 sm:mt-5', lost > 0 && 'text-perdido']} data-answer={answer}>{answer}</p>
+        <Stamp class="text-[0.6875rem] max-sm:mt-4 max-sm:ml-auto max-sm:flex max-sm:w-fit sm:absolute sm:top-0 sm:right-3 sm:text-[clamp(0.75rem,1.45cqi,1.0625rem)]" />
       </div>
 
-      <p class="mt-6 max-w-[58ch]">
-        <span class="font-semibold">Ritmo de la motosierra.</span>{' '}
-        <span data-chainsaw data-lost={lost} data-total={total}>{chainsawPace(lost, total, today)}</span>
-      </p>
+      <div class="mt-8 grid gap-x-16 gap-y-7 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)]">
+        <p class="max-w-[54ch] text-lg text-pretty sm:text-xl">{answerDetail}</p>
 
-      <figure class="mt-12">
-        <a
-          href="#derechos"
-          class="flex h-6 gap-[3px] no-underline"
-          aria-label="Ver los derechos vigilados y su estado"
+        <div
+          class="flex flex-wrap items-center gap-x-5 gap-y-3 self-start rounded-md bg-ink p-4 text-paper sm:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          data-streak
         >
+          <p class="flex gap-1 text-[clamp(3.25rem,14vw,4.75rem)]" data-streak-days data-streak-since={streakStart} aria-hidden="true">
+            {String(streakDays).split('').map((digit) => <span class="streak-digit">{digit}</span>)}
+          </p>
+          <div class="min-w-[12rem] flex-1">
+            <p class="text-lg leading-snug font-semibold sm:text-xl">
+              <span class="sr-only" data-streak-count>{streakDays}</span>
+              <span data-streak-unit>{streakDays === 1 ? 'día' : 'días'}</span> sin perder ningún derecho
+            </p>
+            <p class="mt-1.5 text-sm text-on-ink-muted">
+              {
+                lastLoss ? (
+                  <>
+                    Desde el {formatDay(lastLoss.date)}, cuando el BOE publicó{' '}
+                    <a class="boe-id text-paper" href={lastLoss.url} rel="noopener" target="_blank">{lastLoss.id}</a>.
+                  </>
+                ) : (
+                  <>Desde las elecciones del 29-N.</>
+                )
+              }
+              {
+                pastRecord !== undefined && (
+                  <>
+                    {' '}Récord:{' '}
+                    <span class="whitespace-nowrap"><span data-record={pastRecord}>{Math.max(pastRecord, streakDays)}</span> días</span>.
+                  </>
+                )
+              }
+              {pending > 0 && <span class="font-semibold text-on-ink-pendiente"> Si un cambio por revisar recorta un derecho, vuelve a cero.</span>}
+            </p>
+          </div>
+        </div>
+
+        <p class="max-w-[54ch] text-pretty">
+          <span class="font-semibold">Ritmo de la motosierra.</span>{' '}
+          <span data-chainsaw data-lost={lost} data-total={total}>{chainsawPace(lost, total, today)}</span>
+        </p>
+      </div>
+
+      <figure class="mt-12 sm:mt-16">
+        <a href="#derechos" class="flex h-8 gap-[3px] no-underline sm:h-10" aria-label="Ver los derechos vigilados y su estado">
           {
             barRights.map((right) => (
-              <span class={`h-full flex-1 first:rounded-l-[3px] last:rounded-r-[3px] ${STATUS_BACKGROUND[right.status]}`} title={`${right.title}: ${STATUS_LABEL[right.status]}`} />
+              <span class={`h-full flex-1 rounded-[2px] ${STATUS_BACKGROUND[right.status]}`} title={`${right.title}: ${STATUS_LABEL[right.status]}`} />
             ))
           }
         </a>
         <figcaption>
-          <dl class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:flex sm:flex-wrap sm:gap-x-8">
+          <dl class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm sm:gap-x-8">
             {
               ladderDescending.map((status) => (
-                <div class={`flex items-center gap-2 ${counts[status] === 0 ? 'text-muted' : ''}`}>
-                  <span class={`size-2.5 shrink-0 rounded-[2px] ${STATUS_BACKGROUND[status]}`} />
-                  <dt>{STATUS_LABEL[status]}</dt>
+                <div class:list={['flex items-center gap-2 whitespace-nowrap', counts[status] === 0 && 'text-muted']}>
+                  <dt class="flex items-center gap-2">
+                    <span aria-hidden="true" class={`size-2.5 shrink-0 rounded-[2px] ${STATUS_BACKGROUND[status]}`} />
+                    {STATUS_LABEL[status]}
+                  </dt>
                   <dd class="font-semibold">{counts[status]}</dd>
                 </div>
               ))
@@ -164,41 +195,46 @@ const prophecies = [
         </figcaption>
       </figure>
 
-      <CheckedAt class="mt-8" />
+      <CheckedAt class="mt-6" />
     </header>
 
-    <section aria-labelledby="cambios" class="border-t-2 border-ink py-12">
-      <h2 id="cambios" class="text-2xl font-semibold">Qué ha cambiado</h2>
-      <p class="mt-3 max-w-[62ch] text-lg">
+    <Section id="cambios" title="Qué ha cambiado">
+      <p class="max-w-[62ch] text-lg text-pretty sm:text-xl">
         Desde el 29-N, el BOE ha publicado {plural(gazetteTotals.issues, 'diario', 'diarios')} con{' '}
         {plural(gazetteTotals.generalProvisions, 'disposición general', 'disposiciones generales')}. Normas que recortan algún
-        derecho: {cuttingChanges}.
+        derecho: <strong class:list={[cuttingChanges > 0 && 'text-perdido']}>{cuttingChanges}</strong>.
       </p>
       {
         changes.length === 0 ? (
-          <p class="mt-3 max-w-[62ch] text-muted">
+          <p class="mt-4 max-w-[62ch] text-muted">
             El BOE no ha publicado ninguna norma que modifique o derogue estas leyes desde el 29 de noviembre de 2026. Cuando
             lo haga, aparecerá aquí con la fecha, el enlace al BOE y nuestro veredicto.
           </p>
         ) : (
-          <ol class="mt-6 space-y-6">
+          <ol class="mt-8 border-t border-line">
             {changes.map((change) => (
-              <li class="grid gap-x-6 sm:grid-cols-[7rem_1fr]">
-                <time class="text-sm text-muted" datetime={change.date}>
+              <li class="grid gap-x-6 gap-y-1 border-b border-line py-5 sm:grid-cols-[7rem_minmax(0,1fr)]">
+                <time class="condensed text-muted" datetime={change.date}>
                   {formatDay(change.date)}
                 </time>
                 <div>
-                  <p>
+                  <p class="font-semibold">
                     <a class="boe-id" href={change.url} rel="noopener" target="_blank">
                       {change.id}
                     </a>
                   </p>
-                  <p class="max-w-[68ch] first-letter:uppercase">{change.text}</p>
-                  <ul class="mt-1 text-sm">
+                  <p class="mt-0.5 max-w-[68ch] first-letter:uppercase">{change.text}</p>
+                  <ul class="mt-2 space-y-0.5 text-sm">
                     {change.affects.map(({ right, review }) => (
                       <li>
                         <a href={`#${right.id}`}>{right.title}</a>:{' '}
-                        <span class={`font-semibold ${review ? '' : 'text-pendiente-text'}`}>
+                        <span
+                          class:list={[
+                            'font-semibold',
+                            !review && 'text-pendiente-text',
+                            review && LOSS_VERDICTS.has(review.verdict) && 'text-perdido',
+                          ]}
+                        >
                           {review ? VERDICT_LABEL[review.verdict] : 'pendiente de revisar'}
                         </span>
                       </li>
@@ -210,24 +246,27 @@ const prophecies = [
           </ol>
         )
       }
-    </section>
+    </Section>
 
-    <section aria-labelledby="embudo" class="border-t-2 border-ink py-12">
-      <h2 id="embudo" class="text-2xl font-semibold">Del titular al BOE</h2>
-      <p class="mt-3 max-w-[62ch] text-muted">Lo que queda del aviso cada vez que se le pide un papel oficial.</p>
-      <ol class="mt-8 max-w-[44rem] space-y-5">
+    <Section id="embudo" title="Del titular al BOE">
+      <p slot="intro">Lo que queda del aviso cada vez que se le pide un papel oficial.</p>
+      <ol class="grid gap-y-5 md:grid-cols-5 md:gap-x-5">
         {
           funnel.map((step) => (
-            <li class="grid grid-cols-[4.5rem_1fr] items-start gap-x-4">
-              <span class="funnel-number">{step.count}</span>
-              <span>
-                <span class="mt-2 block h-2.5 bg-paper">
-                  <span
-                    class={`block h-full ${step.bar}`}
-                    style={`width: max(3px, ${((step.count / funnelMax) * 100).toFixed(1)}%)`}
-                  />
+            <li
+              class="grid grid-cols-[4.75rem_minmax(0,1fr)] items-start gap-x-4 md:grid-cols-1 md:grid-rows-[11.5rem_auto]"
+              style={`--share: ${(step.count / funnelMax).toFixed(3)}`}
+            >
+              <span class="expanded text-right text-[2rem] leading-none tabular-nums md:hidden">{step.count}</span>
+              <span class="hidden md:flex md:h-full md:flex-col md:justify-end md:border-b-[3px] md:border-ink" aria-hidden="true">
+                <span class="expanded text-[2.25rem] leading-none tabular-nums xl:text-[2.75rem]">{step.count}</span>
+                <span class={`mt-2 block h-[max(3px,calc(var(--share)*7.5rem))] ${step.bar}`} />
+              </span>
+              <span class="md:pt-3">
+                <span class="mt-2 block h-2.5 md:hidden">
+                  <span class={`block h-full w-[max(3px,calc(var(--share)*100%))] ${step.bar}`} />
                 </span>
-                <span class="mt-1.5 block">
+                <span class="mt-1.5 block text-pretty md:mt-0 md:text-[0.9375rem] md:leading-snug">
                   {step.url ? (
                     <a href={step.url} rel="noopener" target="_blank">
                       {step.text}
@@ -241,39 +280,43 @@ const prophecies = [
           ))
         }
       </ol>
-      <p class="mt-8 max-w-[62ch] text-sm text-muted">
+      <p class="mt-10 max-w-[62ch] text-sm text-muted">
         No todos los derechos que vigilamos salen del análisis de Amnistía: también recogemos avisos de partidos, sindicatos y
         medios. Lo que no se puede atar a una ley estatal está en <a href="#no-contamos">advertencias que no contamos</a>.
       </p>
-    </section>
+    </Section>
 
-    <section aria-labelledby="derechos" class="border-t-2 border-ink py-12">
-      <h2 id="derechos" class="text-2xl font-semibold">Los {total} derechos que vigilamos</h2>
-      <p class="mt-3 max-w-[62ch] text-muted">
+    <Section id="derechos" title={`Los ${total} derechos que vigilamos`}>
+      <p slot="intro">
         Cada uno es un derecho que un partido, un sindicato, una ONG o un medio dice que PP y Vox van a quitar, atado a la ley estatal que lo
         recoge. Abre cualquiera para ver quién lo dice, qué proponen PP y Vox y qué ha pasado en el BOE.
       </p>
-      <div class="mt-6 border-t border-line">
+      <div class="border-t border-line">
         {listedRights.map((right) => <RightEntry right={right} />)}
       </div>
-    </section>
+    </Section>
 
-    <section aria-labelledby="calendario" class="border-t-2 border-ink py-12">
-      <h2 id="calendario" class="text-2xl font-semibold">Calendario de la legislatura</h2>
-      <p class="mt-3 max-w-[62ch] text-muted">
-        Para quien diga que todavía no gobiernan: los derechos perdidos al llegar a cada paso.
-      </p>
-      <ol class="mt-6 space-y-5">
+    <Section id="calendario" title="Calendario de la legislatura">
+      <p slot="intro">Para quien diga que todavía no gobiernan: los derechos perdidos al llegar a cada paso.</p>
+      <ol>
         {
-          milestones.map((milestone) => {
+          milestones.map((milestone, index) => {
             const reached = milestone.date !== null && milestone.date <= today;
             return (
-              <li class="grid gap-x-6 sm:grid-cols-[7rem_1fr]">
-                <p class="text-sm text-muted">
+              <li class="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-4 pb-7 last:pb-0 sm:grid-cols-[1.25rem_7rem_minmax(0,1fr)]">
+                {index < milestones.length - 1 && <span aria-hidden="true" class="absolute top-5 -bottom-1 left-[0.5625rem] w-0.5 bg-line" />}
+                <span
+                  aria-hidden="true"
+                  class:list={[
+                    'relative mt-1 size-5 rounded-full border-2',
+                    reached ? 'border-ink bg-ink' : milestone.date ? 'border-ink bg-paper' : 'border-dashed border-muted bg-paper',
+                  ]}
+                />
+                <p class="condensed text-muted max-sm:col-start-2">
                   {milestone.date ? <time datetime={milestone.date}>{formatDay(milestone.date)}</time> : 'Sin fecha'}
                 </p>
-                <div>
-                  <p class="font-semibold">
+                <div class="max-sm:col-start-2">
+                  <p class="text-lg leading-snug font-semibold">
                     {milestone.label}
                     {milestone.source && (
                       <>
@@ -284,7 +327,7 @@ const prophecies = [
                       </>
                     )}
                   </p>
-                  <p class={reached && lostBy(trackedRights, milestone.date ?? '') > 0 ? 'font-semibold text-perdido' : ''}>
+                  <p class:list={['mt-0.5', reached && lostBy(trackedRights, milestone.date ?? '') > 0 && 'font-semibold text-perdido']}>
                     {milestone.date === null ? (
                       <span class="text-muted">{milestone.pendingNote}</span>
                     ) : reached ? (
@@ -301,37 +344,36 @@ const prophecies = [
           })
         }
       </ol>
-    </section>
+    </Section>
 
-    <section aria-labelledby="hemeroteca" class="border-t-2 border-ink py-12">
-      <h2 id="hemeroteca" class="text-2xl font-semibold">Hemeroteca de profecías</h2>
-      <p class="mt-3 max-w-[62ch] text-muted">
+    <Section id="hemeroteca" title="Hemeroteca de profecías">
+      <p slot="intro">
         Cada aviso de que perderíamos derechos, con su fecha y lo que ha pasado desde entonces con los derechos que nombraba.
       </p>
-      <ol class="mt-6 space-y-8">
+      <ol class="border-t border-line">
         {
           prophecies.map((prophecy) => {
             const lostSince = prophecy.rights.filter((right) => right.status === 'perdido').length;
             return (
-              <li class="grid gap-x-6 sm:grid-cols-[7rem_1fr]">
-                <p class="text-sm text-muted">
+              <li class="grid gap-x-6 gap-y-2 border-b border-line py-6 sm:grid-cols-[7rem_minmax(0,1fr)] xl:grid-cols-[7rem_minmax(0,1fr)_8.5rem]">
+                <p class="condensed text-muted">
                   <time datetime={prophecy.date}>{formatDay(prophecy.date)}</time>
-                  <span class="block">
+                  <span class="max-sm:before:content-[',_'] sm:block">
                     hace <span data-days-since={prophecy.date}>{daysBetween(prophecy.date, today)}</span> días
                   </span>
                 </p>
-                <div class="max-w-[68ch]">
+                <div class="max-w-[62ch]">
                   <p class="font-semibold">
                     <a href={prophecy.url} rel="noopener" target="_blank">
                       {prophecy.by}
                     </a>
                   </p>
                   {prophecy.quote ? (
-                    <blockquote class="mt-1 italic">«{prophecy.quote}»</blockquote>
+                    <blockquote class="quote mt-2 text-lg leading-snug font-medium sm:text-xl">«{prophecy.quote}»</blockquote>
                   ) : (
-                    prophecy.claim && <p class="mt-1">{prophecy.claim}</p>
+                    prophecy.claim && <p class="mt-1 text-pretty">{prophecy.claim}</p>
                   )}
-                  <p class="mt-2 text-sm text-muted">
+                  <p class="mt-3 text-sm text-muted">
                     {prophecy.rights.length === 1 ? 'Derecho que nombraba: ' : 'Derechos que nombraba: '}
                     {prophecy.rights.map((right, index) => (
                       <>
@@ -341,44 +383,37 @@ const prophecies = [
                     ))}
                     .
                   </p>
-                  <p class={`mt-1 text-sm font-semibold ${lostSince > 0 ? 'text-perdido' : ''}`}>
-                    Perdidos hasta hoy: {lostSince} de {prophecy.rights.length}.
-                  </p>
                 </div>
+                <p class:list={['sm:col-start-2 xl:col-start-3 xl:text-right', lostSince > 0 && 'text-perdido']}>
+                  <span class="condensed text-sm xl:block">Perdidos hasta hoy:</span>{' '}
+                  <span class="font-semibold xl:expanded xl:mt-1 xl:block xl:text-[1.625rem] xl:leading-none">
+                    {lostSince} de {prophecy.rights.length}<span class="xl:hidden">.</span>
+                  </span>
+                </p>
               </li>
             );
           })
         }
       </ol>
-    </section>
+    </Section>
 
-    <section aria-labelledby="metodo" class="border-t-2 border-ink py-12">
-      <h2 id="metodo" class="text-2xl font-semibold">Cómo contamos</h2>
-      <p class="mt-3 max-w-[62ch]">
-        Un derecho avanza por cuatro pasos. Solo el último cuenta como perdido, y solo con la norma publicada en el BOE.
-      </p>
-      <ol class="mt-6 grid gap-6 sm:grid-cols-2">
-        <li class="border-t-4 border-advertido pt-3">
-          <p class="font-semibold">1. Solo advertido</p>
-          <p class="mt-1 text-muted">Alguien avisa de que se perderá, pero ni el programa de PP ni el de Vox lo proponen.</p>
-        </li>
-        <li class="border-t-4 border-prometido pt-3">
-          <p class="font-semibold">2. En su programa</p>
-          <p class="mt-1 text-muted">El programa de PP o de Vox, o sus líderes, proponen suprimirlo o recortarlo.</p>
-        </li>
-        <li class="border-t-4 border-en-tramite pt-3">
-          <p class="font-semibold">3. En trámite</p>
-          <p class="mt-1 text-muted">
-            El Gobierno aprueba un proyecto de ley o un decreto, o un grupo registra una proposición en las Cortes.
-          </p>
-        </li>
-        <li class="border-t-4 border-perdido pt-3">
-          <p class="font-semibold">4. Perdido</p>
-          <p class="mt-1 text-muted">El BOE publica la norma que lo suprime o lo recorta.</p>
-        </li>
+    <Section id="metodo" title="Cómo contamos">
+      <p slot="intro">Un derecho avanza por cuatro pasos. Solo el último cuenta como perdido, y solo con la norma publicada en el BOE.</p>
+      <ol class="grid gap-x-6 gap-y-7 sm:grid-cols-2 xl:grid-cols-4">
+        {
+          ladder.map((step, index) => (
+            <li>
+              <StageMeter right={step.right} class="scale-150 origin-left" />
+              <p class="mt-3 text-lg leading-snug font-semibold">
+                {index + 1}. {step.label}
+              </p>
+              <p class="mt-1 text-pretty text-muted">{step.text}</p>
+            </li>
+          ))
+        }
       </ol>
 
-      <div class="mt-10 max-w-[62ch] space-y-4">
+      <div class="mt-12 max-w-[62ch] space-y-4">
         <p>
           <strong>Qué miramos.</strong> Las leyes estatales que recogen cada derecho, a través de la API de datos abiertos
           del BOE: si están derogadas, cada norma publicada después del 29 de noviembre de 2026 que las modifica, y cada
@@ -396,11 +431,11 @@ const prophecies = [
         </p>
       </div>
 
-      <h3 id="no-contamos" class="mt-12 scroll-mt-6 text-lg font-semibold">Advertencias que no contamos</h3>
-      <ul class="mt-4 max-w-[62ch] space-y-4">
+      <h3 id="no-contamos" class="mt-14 scroll-mt-6 text-xl font-bold tracking-tight">Advertencias que no contamos</h3>
+      <ul class="mt-4 max-w-[62ch] border-t border-line">
         {
           notTracked.map((item) => (
-            <li>
+            <li class="border-b border-line py-4">
               <p>
                 <span class="font-semibold">{item.claim}</span>{' '}
                 <span class="text-muted">
@@ -411,15 +446,15 @@ const prophecies = [
                   )
                 </span>
               </p>
-              <p class="text-muted">{item.reason}</p>
+              <p class="mt-1 text-muted">{item.reason}</p>
             </li>
           ))
         }
       </ul>
-    </section>
+    </Section>
 
-    <footer class="border-t border-line py-10 text-sm text-muted">
-      <p class="max-w-[62ch]">
+    <footer class="border-t border-ink py-8 text-sm text-muted">
+      <p class="max-w-[72ch]">
         Fuentes: <a href="https://www.boe.es/datosabiertos/" rel="noopener" target="_blank">datos abiertos del BOE</a>,
         el <a
           href="https://www.es.amnesty.org/fileadmin/user_upload/Manga_29N26_los_programas_frente_a_los_derechos_humanos.pdf"
@@ -434,10 +469,23 @@ const prophecies = [
     import { daysBetween, madridToday } from '../lib/days.ts';
     import { chainsawPace } from '../lib/pace.ts';
 
-    // Layout.astro also rewrites every [data-days-since], but module scripts run in document order and
-    // this one comes first, so the streak is computed here from its own start date.
-    const streakStart = document.querySelector<HTMLElement>('[data-streak-days]')?.dataset.daysSince;
+    // The page can be served for days after a build, so the streak board is redrawn with today's count:
+    // one card per digit, as the build draws it.
+    const board = document.querySelector<HTMLElement>('[data-streak-days]');
+    const streakStart = board?.dataset.streakSince;
     const streakDays = streakStart ? daysBetween(streakStart, madridToday()) : 0;
+    board?.replaceChildren(
+      ...String(streakDays).split('').map((digit) => {
+        const card = document.createElement('span');
+        card.className = 'streak-digit';
+        card.textContent = digit;
+        return card;
+      }),
+    );
+    const streakCount = document.querySelector('[data-streak-count]');
+    if (streakCount) {
+      streakCount.textContent = String(streakDays);
+    }
     const streakUnit = document.querySelector('[data-streak-unit]');
     if (streakUnit) {
       streakUnit.textContent = streakDays === 1 ? 'día' : 'días';

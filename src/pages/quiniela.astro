@@ -12,86 +12,116 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
   title="Quiniela del BOE"
   description="Apuesta si todavía podrás ejercer un derecho en la fecha que elijas. La papeleta es un enlace y el BOE decide quién acierta."
 >
-  <main class="mx-auto max-w-[60rem] px-4 pb-16 sm:px-8">
-    <header class="pt-14 pb-10 sm:pt-20">
-      <h1 class="text-2xl font-semibold sm:text-[2rem]">Quiniela del BOE</h1>
-      <p class="mt-4 max-w-[58ch] text-lg">
-        Elige un derecho y un día, y apuesta si ese día todavía podrás ejercerlo. La papeleta es un enlace: compártelo y,
-        cuando llegue el día, el mismo enlace dirá quién acertó según el BOE.
+  <main class="page pb-16 sm:pb-24">
+    <header class="pt-8 pb-10 sm:pt-12 sm:pb-14">
+      <h1 class="text-xl leading-tight font-semibold sm:text-[1.75rem]">Quiniela del BOE</h1>
+      <p class="mt-5 max-w-[30ch] text-2xl leading-[1.2] font-bold tracking-tight text-pretty sm:text-[2.25rem] sm:leading-[1.15]">
+        Elige un derecho y un día, y apuesta si ese día todavía podrás ejercerlo.
+      </p>
+      <p class="mt-5 max-w-[58ch] text-lg text-pretty">
+        La papeleta es un enlace: compártelo y, cuando llegue el día, el mismo enlace dirá quién acertó según el BOE.
       </p>
     </header>
 
-    <section aria-labelledby="papeleta" class="mb-12 scroll-mt-6 border-2 border-ink p-5 sm:p-7" data-ticket hidden>
-      <h2 id="papeleta" class="text-sm font-semibold text-muted">Papeleta</h2>
-      <p class="mt-2 text-xl font-semibold sm:text-2xl" data-ticket-bet></p>
-      <p class="mt-2 text-sm text-muted" data-ticket-made></p>
-      <h3 class="mt-8 text-sm font-semibold text-muted">Acta</h3>
-      <p class="verdict mt-1" data-ticket-result></p>
-      <p class="mt-4 max-w-[58ch]" data-ticket-detail></p>
-      <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
-        <a href="https://x.com/intent/post" rel="noopener" target="_blank" data-ticket-share>Tuitéalo</a>
-        <button type="button" class="font-semibold text-link underline decoration-1 underline-offset-[0.18em] hover:decoration-2" data-ticket-copy>
-          Copiar el enlace
-        </button>
-      </p>
-    </section>
-    <p class="mb-12 text-pendiente-text" data-ticket-invalid hidden></p>
+    <!-- A link with a ticket draws it above the form once the page script has run. Until then the form
+         stays invisible, so it is never seen jumping down. The timer shows it anyway if that script
+         does not arrive. -->
+    <script is:inline>
+      if (new URLSearchParams(window.location.search).has('derecho')) {
+        document.documentElement.dataset.ticketPending = '';
+        setTimeout(() => delete document.documentElement.dataset.ticketPending, 4000);
+      }
+    </script>
+    <div class="grid items-start gap-x-14 gap-y-12 lg:grid-cols-2 xl:gap-x-20">
+      <div class="lg:order-2 lg:sticky lg:top-6">
+        <section aria-labelledby="papeleta" class="ticket scroll-mt-6" data-ticket hidden>
+          <div class="p-5 sm:p-7">
+            <h2 id="papeleta" class="condensed font-semibold text-muted">Papeleta</h2>
+            <p class="mt-2 text-xl leading-snug font-bold tracking-tight text-pretty sm:text-2xl" data-ticket-bet></p>
+            <p class="condensed mt-3 text-muted" data-ticket-made></p>
+          </div>
+          <div class="ticket-tear" aria-hidden="true"></div>
+          <div class="p-5 sm:p-7">
+            <h3 class="condensed font-semibold text-muted">Acta</h3>
+            <p class="expanded mt-1 text-[clamp(2rem,10.5vw,3.5rem)] leading-[0.95] tracking-tight" data-ticket-result></p>
+            <p class="mt-4 max-w-[58ch] text-pretty" data-ticket-detail></p>
+            <p class="mt-6 flex flex-wrap gap-3">
+              <a class="btn" href="https://x.com/intent/post" rel="noopener" target="_blank" data-ticket-share>Tuitéalo</a>
+              <button type="button" class="btn btn-quiet" data-ticket-copy>Copiar el enlace</button>
+            </p>
+          </div>
+        </section>
+        <p class="border-l-4 border-pendiente pl-4 text-pendiente-text" data-ticket-invalid hidden></p>
+        <p class="rounded-md border-2 border-dashed border-line p-5 text-muted max-lg:hidden" data-ticket-empty>
+          Tu papeleta aparecerá aquí cuando la rellenes.
+        </p>
+      </div>
 
-    <h2 class="mb-6 text-xl font-semibold">Rellena tu papeleta</h2>
-    <form data-quiniela data-last-day-read={scannedThrough ?? ''} data-legislature-end={LEGISLATURE_END} class="grid max-w-[36rem] gap-6">
-      <label class="grid gap-1.5">
-        <span class="font-semibold">Derecho</span>
-        <select name="derecho" required class="w-full rounded-[3px] border-2 border-ink bg-paper px-3 py-2 text-base">
-          {
-            trackedRights.map((right) => {
-              const loss = firstLoss(right);
-              return (
-                <option
-                  value={right.id}
-                  disabled={loss !== undefined}
-                  data-still-can={right.stillCan}
-                  data-loss-date={loss?.date}
-                  data-pending-dates={right.findings
-                    .filter((finding) => !finding.review)
-                    .map((finding) => finding.date)
-                    .join(' ')}
-                >
-                  {right.title}
-                  {loss && ` (perdido el ${formatDay(loss.date)})`}
-                </option>
-              );
-            })
-          }
-        </select>
-      </label>
-      <label class="grid gap-1.5">
-        <span class="font-semibold">Día</span>
-        <input name="dia" type="date" required max={LEGISLATURE_END} class="w-full rounded-[3px] border-2 border-ink bg-paper px-3 py-2 text-base" />
-        <span class="text-sm text-muted">Como muy tarde, el último día de la legislatura: {formatDay(LEGISLATURE_END)}.</span>
-      </label>
-      <fieldset class="grid gap-2">
-        <legend class="mb-1.5 font-semibold">Ese día…</legend>
-        <label class="flex cursor-pointer items-center gap-3">
-          <input type="radio" name="apuesta" value="si" required class="size-4 accent-[var(--ink)]" />
-          ya no podré ejercerlo
-        </label>
-        <label class="flex cursor-pointer items-center gap-3">
-          <input type="radio" name="apuesta" value="no" class="size-4 accent-[var(--ink)]" />
-          todavía podré ejercerlo
-        </label>
-      </fieldset>
-      <p class="text-sm text-pendiente-text" data-form-error hidden></p>
-      <button type="submit" class="justify-self-start rounded-[3px] bg-ink px-5 py-2.5 font-semibold text-paper hover:opacity-90">
-        Rellenar la papeleta
-      </button>
-    </form>
+      <div class="ticket-form">
+        <h2 class="text-[1.625rem] leading-[1.15] font-bold tracking-tight [font-stretch:108%]">Rellena tu papeleta</h2>
+        <form data-quiniela data-last-day-read={scannedThrough ?? ''} data-legislature-end={LEGISLATURE_END} class="mt-6 grid gap-7">
+          <label class="grid gap-2">
+            <span class="font-semibold">Derecho</span>
+            <select name="derecho" required class="min-h-12 w-full rounded-[3px] border-2 border-ink bg-paper px-3 py-2 text-base">
+              {
+                trackedRights.map((right) => {
+                  const loss = firstLoss(right);
+                  return (
+                    <option
+                      value={right.id}
+                      disabled={loss !== undefined}
+                      data-still-can={right.stillCan}
+                      data-loss-date={loss?.date}
+                      data-pending-dates={right.findings
+                        .filter((finding) => !finding.review)
+                        .map((finding) => finding.date)
+                        .join(' ')}
+                    >
+                      {right.title}
+                      {loss && ` (perdido el ${formatDay(loss.date)})`}
+                    </option>
+                  );
+                })
+              }
+            </select>
+          </label>
+          <label class="grid gap-2">
+            <span class="font-semibold">Día</span>
+            <input name="dia" type="date" required max={LEGISLATURE_END} class="min-h-12 w-full rounded-[3px] border-2 border-ink bg-paper px-3 py-2 text-base" />
+            <span class="text-sm text-muted">Como muy tarde, el último día de la legislatura: {formatDay(LEGISLATURE_END)}.</span>
+          </label>
+          <fieldset>
+            <legend class="mb-2 font-semibold">Ese día…</legend>
+            <div class="grid gap-3 sm:grid-cols-2">
+              {
+                [
+                  { value: 'si', label: 'ya no podré ejercerlo' },
+                  { value: 'no', label: 'todavía podré ejercerlo' },
+                ].map((bet, index) => (
+                  <label class="flex min-h-14 cursor-pointer items-center gap-3.5 rounded-[3px] border-2 border-ink px-4 py-3 font-medium active:bg-panel has-[:checked]:bg-ink has-[:checked]:text-paper">
+                    <span class="mark-box">
+                      <input type="radio" name="apuesta" value={bet.value} required={index === 0} />
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                        <path d="M5 5l14 14M19 5L5 19"></path>
+                      </svg>
+                    </span>
+                    {bet.label}
+                  </label>
+                ))
+              }
+            </div>
+          </fieldset>
+          <p class="text-pendiente-text" data-form-error hidden></p>
+          <button type="submit" class="btn justify-self-start">Rellenar la papeleta</button>
+        </form>
 
-
-    <p class="mt-12 max-w-[62ch] text-sm text-muted">
-      Cuenta como recortado si el BOE publica antes de ese día una norma que, según nuestra revisión, suprime o recorta el
-      derecho. La fecha en que se rellenó la papeleta va en el propio enlace y nadie la comprueba: vale como pronóstico, no
-      como prueba.
-    </p>
+        <p class="mt-12 max-w-[62ch] text-sm text-muted">
+          Cuenta como recortado si el BOE publica antes de ese día una norma que, según nuestra revisión, suprime o recorta el
+          derecho. La fecha en que se rellenó la papeleta va en el propio enlace y nadie la comprueba: vale como pronóstico, no
+          como prueba.
+        </p>
+      </div>
+    </div>
   </main>
 
   <script>
@@ -162,6 +192,10 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
       }
       const params = new URL(window.location.href).searchParams;
       const rightId = params.get('derecho');
+      const empty = document.querySelector<HTMLElement>('[data-ticket-empty]');
+      if (empty) {
+        empty.hidden = rightId !== null;
+      }
       if (rightId === null) {
         ticket.hidden = true;
         invalid.hidden = true;
@@ -269,5 +303,7 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
       window.addEventListener('popstate', showTicket);
       showTicket();
     }
+    // The ticket, if the address had one, is in place: show the form (see the inline script above).
+    delete document.documentElement.dataset.ticketPending;
   </script>
 </Layout>

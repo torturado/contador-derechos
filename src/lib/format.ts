@@ -13,6 +13,19 @@ const dateTimeFormat = new Intl.DateTimeFormat('es-ES', {
   timeZone: 'Europe/Madrid',
 });
 
+const longDayFormat = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Madrid',
+});
+
+/** "jueves, 3 de diciembre de 2026" from an ISO date, for the masthead. */
+export function formatLongDay(isoDate: string): string {
+  return longDayFormat.format(new Date(`${isoDate}T12:00:00Z`));
+}
+
 /** "24 nov 2026" from an ISO date. Dates are read at noon UTC so the day never shifts. */
 export function formatDay(isoDate: string): string {
   return dayFormat.format(new Date(`${isoDate}T12:00:00Z`)).replace('.', '');

@@ -2,10 +2,13 @@ import watchJson from '../data/boe-watch.json' with { type: 'json' };
 import { rights } from '../data/rights.ts';
 import type { Review, Right, Stage } from '../data/rights.ts';
 import { boeWatchSchema } from './boe-watch.ts';
-import { ELECTION_DATE, daysBetween } from './days.ts';
+import { ELECTION_DATE, daysBetween, madridToday } from './days.ts';
 import type { WatchedLaw } from './boe-watch.ts';
 
 export const watch = boeWatchSchema.parse(watchJson);
+
+/** Day of the last check, in Madrid. */
+export const checkedDay: string = madridToday(new Date(watch.checkedAt));
 
 /** Last gazette day read. Every day from the election up to it has been read. */
 export const scannedThrough: string | undefined = watch.gazette.days.at(-1)?.date;
@@ -99,6 +102,11 @@ export const STATUS_LABEL: Record<Status, string> = {
   pendiente: 'Cambio por revisar',
   perdido: 'Perdido',
 };
+
+/** Steps of the ladder a right has climbed, out of four. A change awaiting review keeps its stage's step. */
+export function ladderStep(right: Pick<TrackedRight, 'status' | 'stage'>): number {
+  return right.status === 'perdido' ? 4 : ['advertido', 'prometido', 'en_tramite'].indexOf(right.stage) + 1;
+}
 
 /** Tailwind background class per status, spelled out so Tailwind finds every class. */
 export const STATUS_BACKGROUND: Record<Status, string> = {
