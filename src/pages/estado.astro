@@ -82,8 +82,9 @@ const incidents = timeline(trackedRights);
 ---
 
 <Layout
-  title="Estado de los derechos"
-  description={`${headline}. Disponibilidad desde el 29-N: ${availability(totalUp, totalChecked)}, comprobada en el BOE.`}
+  title="Estado de los derechos con PP y Vox, día a día según el BOE"
+  description={`${headline}. Los ${rows.length} derechos que vigilamos, día a día desde el 29-N: disponibilidad del ${availability(totalUp, totalChecked)}, comprobada en el BOE.`}
+  breadcrumb="Estado"
 >
   <main class="page">
     <header class="pt-8 pb-10 sm:pt-12">

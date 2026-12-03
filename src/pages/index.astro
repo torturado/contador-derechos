@@ -10,6 +10,7 @@ import { amnestySetbacks, notTracked } from '../data/rights.ts';
 import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 import { formatDay, plural, untilLabel } from '../lib/format.ts';
 import { chainsawPace } from '../lib/pace.ts';
+import { SITE_NAME } from '../lib/seo.ts';
 import {
   LOSS_VERDICTS,
   STATUS_BACKGROUND,
@@ -49,7 +50,7 @@ const answerDetail =
       ? `El BOE ha cambiado leyes de ${plural(pending, 'derecho', 'derechos')} desde las elecciones. Aún no hemos revisado si los recortan.`
       : `Ninguno de los ${total} derechos que partidos de izquierda, sindicatos y Amnistía Internacional daban por amenazados ha cambiado en el BOE desde las elecciones del 29 de noviembre de 2026.`;
 
-const description = `${answer} Contador, con fuentes y comprobado en el BOE, de los derechos que la izquierda dice que PP y Vox van a quitar.`;
+const description = `${answer} Contador de derechos perdidos con PP y Vox: ${total} derechos vigilados en el BOE, cada uno con sus fuentes, y los días sin perder ninguno.`;
 
 // The streak restarts on the BOE date of the newest change that cuts a right. The build date gives
 // the first value; the browser recomputes it, because the page can be served for days after a build.
@@ -114,7 +115,7 @@ const prophecies = [
   .sort((a, b) => a.date.localeCompare(b.date) || a.by.localeCompare(b.by, 'es'));
 ---
 
-<Layout title="¿Han quitado PP y Vox algún derecho?" description={description}>
+<Layout title={`${SITE_NAME}: ¿han quitado PP y Vox alguno?`} description={description}>
   <main class="page">
     <header class="pt-8 pb-14 sm:pt-12 sm:pb-20">
       <div class="answer-box relative">
@@ -461,6 +462,10 @@ const prophecies = [
           rel="noopener"
           target="_blank">análisis de los programas de Amnistía Internacional</a
         > y las declaraciones enlazadas en cada derecho. Los resúmenes son nuestros; las citas entre comillas son literales.
+      </p>
+      <p class="mt-3 max-w-[72ch]">
+        Contamos las visitas con Umami, alojado en nuestro servidor y sin cookies. Las direcciones se guardan sin lo que
+        hayas marcado en la lista negra ni lo que hayas apostado en la quiniela.
       </p>
     </footer>
   </main>
