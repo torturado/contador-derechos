@@ -6,7 +6,8 @@ import Layout from '../layouts/Layout.astro';
 import { blacklistQuote, profiles } from '../data/blacklist.ts';
 import { formatDay } from '../lib/format.ts';
 import { rightPath } from '../lib/right-answer.ts';
-import { STATUS_BACKGROUND, STATUS_LABEL, trackedRights } from '../lib/status.ts';
+import StageMeter from '../components/StageMeter.astro';
+import { STATUS_LABEL, trackedRights } from '../lib/status.ts';
 
 const rightIds = new Set(trackedRights.map((right) => right.id));
 for (const profile of profiles) {
@@ -22,73 +23,82 @@ for (const profile of profiles) {
   title="¿Estás en la lista negra?"
   description="Marca lo que va contigo y mira por cuántos derechos estás en la lista negra de PP y Vox, según quienes avisan, y cuántos te han quitado ya en el BOE."
 >
-  <main class="mx-auto max-w-[60rem] px-4 pb-16 sm:px-8">
-    <header class="pt-14 pb-10 sm:pt-20">
-      <h1 class="text-2xl font-semibold sm:text-[2rem]">¿Estás en la lista negra?</h1>
-      <figure class="mt-6 max-w-[58ch] border-l-4 border-ink pl-4">
-        <blockquote class="text-lg italic sm:text-xl">«{blacklistQuote.text}».</blockquote>
-        <figcaption class="mt-2 text-sm text-muted">
+  <main class="page pb-16 sm:pb-24">
+    <header class="pt-8 pb-10 sm:pt-12 sm:pb-14">
+      <h1 class="text-xl leading-tight font-semibold sm:text-[1.75rem]">¿Estás en la lista negra?</h1>
+      <figure class="mt-6 max-w-[46rem]">
+        <blockquote class="text-2xl leading-[1.2] font-bold tracking-tight text-pretty sm:text-[2.25rem] sm:leading-[1.15]">
+          «{blacklistQuote.text}».
+        </blockquote>
+        <figcaption class="condensed mt-3 text-muted">
           <a href={blacklistQuote.url} rel="noopener" target="_blank">{blacklistQuote.by}</a>, {formatDay(blacklistQuote.date)}
         </figcaption>
       </figure>
-      <p class="mt-6 max-w-[58ch]">
+      <p class="mt-8 max-w-[58ch] text-lg text-pretty">
         Marca lo que va contigo. Te decimos por cuántos derechos estás en la lista, según quienes avisan, y cuántos te han
         quitado ya en el BOE.
       </p>
     </header>
 
-    <form data-blacklist>
-      <fieldset>
-        <legend class="sr-only">Lo que va contigo</legend>
-        <div class="grid gap-x-8 gap-y-1 sm:grid-cols-2">
-          {
-            profiles.map((profile) => (
-              <label class="flex cursor-pointer items-start gap-3 py-2">
-                <input type="checkbox" name="soy" value={profile.id} data-rights={profile.rightIds.join(' ')} class="mt-1 size-4 shrink-0 accent-[var(--ink)]" />
-                <span>{profile.label}</span>
-              </label>
-            ))
-          }
-        </div>
-      </fieldset>
-    </form>
+    <div class="grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23rem] xl:gap-x-20">
+      <form data-blacklist class="overflow-hidden rounded-[3px] border-2 border-ink">
+        <fieldset>
+          <legend class="w-full bg-ink px-4 py-2.5 font-semibold text-paper">Lo que va contigo</legend>
+          <div class="-mb-px grid sm:grid-cols-2">
+            {
+              profiles.map((profile) => (
+                <label class="flex cursor-pointer items-start gap-3.5 border-b border-line px-4 py-3.5 active:bg-panel has-[:checked]:bg-panel sm:odd:border-r">
+                  <span class="mark-box">
+                    <input type="checkbox" name="soy" value={profile.id} data-rights={profile.rightIds.join(' ')} />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+                      <path d="M5 5l14 14M19 5L5 19"></path>
+                    </svg>
+                  </span>
+                  <span class="text-pretty">{profile.label}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+      </form>
 
-    <section aria-labelledby="resultado" class="mt-10 border-t-2 border-ink pt-8" aria-live="polite">
-      <h2 id="resultado" class="text-xl font-semibold sm:text-2xl" data-result-headline>Marca al menos una casilla.</h2>
-      <div data-result-body hidden>
-        <p class="mt-4 text-lg">Te han quitado en el BOE:</p>
-        <p class="answer" data-result-lost>0 de 0</p>
-        <ul class="mt-8 border-t border-line">
+      <section aria-labelledby="resultado" class="border-t-[3px] border-ink pt-5 lg:sticky lg:top-6" aria-live="polite">
+        <h2 id="resultado" class="text-xl leading-snug font-bold tracking-tight text-pretty" data-result-headline>Marca al menos una casilla.</h2>
+        <div data-result-body hidden>
+          <p class="condensed mt-6 text-muted">Te han quitado en el BOE:</p>
+          <p class="expanded mt-1 text-[clamp(3rem,15vw,4.25rem)] leading-none whitespace-nowrap tabular-nums" data-result-lost>0 de 0</p>
+          <ul class="mt-7 border-t border-line">
+            {
+              trackedRights.map((right) => (
+                <li class="border-b border-line py-3" data-right={right.id} data-lost={right.status === 'perdido' ? 'true' : 'false'} hidden>
+                  <a href={rightPath(right)} class="font-semibold">
+                    {right.title}
+                  </a>
+                  <span class="mt-1 flex items-center gap-2.5 text-sm">
+                    <StageMeter right={right} />
+                    {STATUS_LABEL[right.status]}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+          <a class="btn mt-6" href="https://x.com/intent/post" rel="noopener" target="_blank" data-result-share>
+            Tuitéalo
+          </a>
+        </div>
+        <ul class="mt-6 space-y-2 text-muted" data-result-notes>
           {
-            trackedRights.map((right) => (
-              <li class="border-b border-line py-3" data-right={right.id} data-lost={right.status === 'perdido' ? 'true' : 'false'} hidden>
-                <a href={rightPath(right)} class="font-semibold">
-                  {right.title}
-                </a>
-                <span class="ml-2 inline-flex items-center gap-2 text-sm">
-                  <span aria-hidden="true" class={`size-2.5 rounded-[2px] ${STATUS_BACKGROUND[right.status]}`} />
-                  {STATUS_LABEL[right.status]}
-                </span>
-              </li>
-            ))
+            profiles
+              .filter((profile) => profile.untrackedNote)
+              .map((profile) => (
+                <li data-note-for={profile.id} hidden>
+                  <span class="font-semibold">{profile.label}.</span> {profile.untrackedNote}
+                </li>
+              ))
           }
         </ul>
-        <a class="mt-6 inline-block font-semibold" href="https://x.com/intent/post" rel="noopener" target="_blank" data-result-share>
-          Tuitéalo
-        </a>
-      </div>
-      <ul class="mt-6 space-y-2 text-muted" data-result-notes>
-        {
-          profiles
-            .filter((profile) => profile.untrackedNote)
-            .map((profile) => (
-              <li data-note-for={profile.id} hidden>
-                <span class="font-semibold">{profile.label}.</span> {profile.untrackedNote}
-              </li>
-            ))
-        }
-      </ul>
-    </section>
+      </section>
+    </div>
   </main>
 
   <script>

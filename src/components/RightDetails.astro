@@ -2,7 +2,7 @@
 // What a right guarantees, who warns, what PP and Vox propose and what the BOE has published. Its
 // sections sit in the parent's two-column grid.
 import { formatDay } from '../lib/format.ts';
-import { VERDICT_LABEL } from '../lib/status.ts';
+import { LOSS_VERDICTS, VERDICT_LABEL } from '../lib/status.ts';
 import type { TrackedRight } from '../lib/status.ts';
 
 interface Props {
@@ -11,30 +11,31 @@ interface Props {
 
 const { right } = Astro.props;
 const KIND_LABEL = { partido: 'Partido', sindicato: 'Sindicato', ong: 'ONG', medio: 'Medio' } as const;
+const heading = 'condensed mb-1.5 font-semibold text-muted';
 ---
 
 <section class="sm:col-span-2">
-  <h3 class="mb-1 text-sm font-semibold text-muted">Qué garantiza hoy</h3>
-  <p class="max-w-[68ch]">{right.today}</p>
+  <h3 class={heading}>Qué garantiza hoy</h3>
+  <p class="max-w-[68ch] text-[1.0625rem] text-pretty">{right.today}</p>
 </section>
 
 <section>
-  <h3 class="mb-2 text-sm font-semibold text-muted">Quién avisa de que se perderá</h3>
-  <ul class="space-y-3">
+  <h3 class={heading}>Quién avisa de que se perderá</h3>
+  <ul class="space-y-4">
     {
       right.warnings.map((warning) => (
         <li>
           <p>
-            <a href={warning.url} rel="noopener" target="_blank">
+            <a class="font-semibold" href={warning.url} rel="noopener" target="_blank">
               {warning.by}
             </a>
-            <span class="text-sm text-muted">
+            <span class="condensed text-muted">
               {' '}
               ({KIND_LABEL[warning.kind]}, {formatDay(warning.date)})
             </span>
           </p>
-          <p>{warning.claim}</p>
-          {warning.quote && <blockquote class="mt-1 border-l-2 border-line pl-3 italic text-muted">«{warning.quote}»</blockquote>}
+          <p class="text-pretty">{warning.claim}</p>
+          {warning.quote && <blockquote class="quote mt-2 text-muted">«{warning.quote}»</blockquote>}
         </li>
       ))
     }
@@ -42,11 +43,11 @@ const KIND_LABEL = { partido: 'Partido', sindicato: 'Sindicato', ong: 'ONG', med
 </section>
 
 <section>
-  <h3 class="mb-2 text-sm font-semibold text-muted">Qué proponen PP y Vox</h3>
-  <p>{right.stageNote}</p>
+  <h3 class={heading}>Qué proponen PP y Vox</h3>
+  <p class="text-pretty">{right.stageNote}</p>
   {
     right.stageSources.length > 0 && (
-      <ul class="mt-2 space-y-1 text-sm">
+      <ul class="mt-2 space-y-1.5 text-sm">
         {right.stageSources.map((source) => (
           <li>
             <a href={source.url} rel="noopener" target="_blank">
@@ -60,7 +61,7 @@ const KIND_LABEL = { partido: 'Partido', sindicato: 'Sindicato', ong: 'ONG', med
 </section>
 
 <section class="sm:col-span-2">
-  <h3 class="mb-2 text-sm font-semibold text-muted">En el BOE desde el 29 de noviembre</h3>
+  <h3 class={heading}>En el BOE desde el 29 de noviembre</h3>
   {
     right.findings.length === 0 ? (
       <p>
@@ -76,16 +77,22 @@ const KIND_LABEL = { partido: 'Partido', sindicato: 'Sindicato', ong: 'ONG', med
         .
       </p>
     ) : (
-      <ul class="space-y-3">
+      <ul class="space-y-4">
         {right.findings.map((finding) => (
-          <li class="grid gap-x-4 sm:grid-cols-[7rem_1fr]">
-            <span class="text-sm text-muted">{formatDay(finding.date)}</span>
+          <li class="grid gap-x-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
+            <span class="condensed text-muted">{formatDay(finding.date)}</span>
             <span>
-              <a class="boe-id" href={finding.url} rel="noopener" target="_blank">
+              <a class="boe-id font-semibold" href={finding.url} rel="noopener" target="_blank">
                 {finding.id}
               </a>
               <span class="block first-letter:uppercase">{finding.text}</span>
-              <span class={`mt-1 block text-sm font-semibold ${finding.review ? '' : 'text-pendiente-text'}`}>
+              <span
+                class:list={[
+                  'mt-1 block text-sm font-semibold',
+                  !finding.review && 'text-pendiente-text',
+                  finding.review && LOSS_VERDICTS.has(finding.review.verdict) && 'text-perdido',
+                ]}
+              >
                 {finding.review ? `${VERDICT_LABEL[finding.review.verdict]}. ${finding.review.note}` : 'Pendiente de revisar'}
               </span>
             </span>

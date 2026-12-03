@@ -2,12 +2,14 @@
 import type { GetStaticPaths } from 'astro';
 
 import RightDetails from '../../components/RightDetails.astro';
+import Section from '../../components/Section.astro';
 import ShareLink from '../../components/ShareLink.astro';
 import ShipmentTracking from '../../components/ShipmentTracking.astro';
+import StageMeter from '../../components/StageMeter.astro';
 import Layout from '../../layouts/Layout.astro';
 import { formatDay } from '../../lib/format.ts';
 import { lawCitations, rightAnswer, rightPath } from '../../lib/right-answer.ts';
-import { STATUS_BACKGROUND, STATUS_LABEL, trackedRights, watch } from '../../lib/status.ts';
+import { STATUS_LABEL, checkedDay, trackedRights } from '../../lib/status.ts';
 import type { TrackedRight } from '../../lib/status.ts';
 
 export const getStaticPaths = (() => trackedRights.map((right) => ({ params: { id: right.id }, props: { right } }))) satisfies GetStaticPaths;
@@ -19,7 +21,7 @@ interface Props {
 const { right } = Astro.props;
 const { answer, loss, shareTemplate } = rightAnswer(right);
 const citations = lawCitations(right);
-const checkedOn = formatDay(watch.checkedAt.slice(0, 10));
+const checkedOn = formatDay(checkedDay);
 const pageUrl = new URL(rightPath(right), Astro.site).href;
 const certificatePath = `${rightPath(right)}certificado.png`;
 const title = `¿Todavía puedo ${right.stillCan}?`;
@@ -30,58 +32,70 @@ const title = `¿Todavía puedo ${right.stillCan}?`;
   description={`${answer} ${right.title}: quién dice que PP y Vox lo quitarán y qué ha publicado el BOE.`}
   image={{ path: certificatePath, alt: `Certificado de vigencia en el BOE: ${right.title}` }}
 >
-  <main class="mx-auto max-w-[60rem] px-4 sm:px-8">
-    <header class="pt-14 pb-12 sm:pt-20">
-      <h1 class="max-w-[30ch] text-2xl font-semibold leading-tight text-balance sm:text-[2rem]">{title}</h1>
-      <p class={`answer mt-3 sm:mt-4 ${answer === 'No.' ? 'text-perdido' : answer === 'Por confirmar.' ? 'text-pendiente-text' : ''}`}>{answer}</p>
-      <p class="mt-6 max-w-[58ch] text-lg sm:text-xl">
-        {
-          answer === 'No.' && loss ? (
-            <>
-              Lo quitó el BOE del {formatDay(loss.date)}:{' '}
-              <a class="boe-id" href={loss.url} rel="noopener" target="_blank">{loss.id}</a>.
-            </>
-          ) : answer === 'Por confirmar.' ? (
-            <>El BOE ha cambiado su ley y aún no hemos revisado si lo recorta.</>
-          ) : (
-            <>{citations} en vigor, comprobado en el BOE el {checkedOn}.</>
-          )
-        }
-      </p>
-      <p class="mt-4 flex items-center gap-2 text-sm font-medium">
-        <span class={`size-2.5 shrink-0 rounded-[2px] ${STATUS_BACKGROUND[right.status]}`}></span>
-        {STATUS_LABEL[right.status]}
-      </p>
+  <main class="page">
+    <header class="pt-8 pb-14 sm:pt-12 sm:pb-20">
+      <h1 class="max-w-[34ch] text-xl leading-tight font-semibold text-balance sm:text-[1.75rem]">{title}</h1>
+      <!-- A short answer leaves room beside it for the detail; «Por confirmar.» fills the line and the detail wraps below. -->
+      <div class="answer-box mt-3 flex flex-wrap items-end gap-x-14 gap-y-7 sm:mt-5">
+        <p
+          class:list={['answer', answer === 'No.' ? 'text-perdido' : answer === 'Por confirmar.' && 'text-pendiente-text']}
+          data-answer={answer}
+        >
+          {answer}
+        </p>
+        <div class="min-w-[min(100%,22rem)] flex-1 sm:pb-3">
+          <p class="max-w-[40ch] text-lg text-pretty sm:text-xl">
+            {
+              answer === 'No.' && loss ? (
+                <>
+                  Lo quitó el BOE del {formatDay(loss.date)}:{' '}
+                  <a class="boe-id" href={loss.url} rel="noopener" target="_blank">{loss.id}</a>.
+                </>
+              ) : answer === 'Por confirmar.' ? (
+                <>El BOE ha cambiado su ley y aún no hemos revisado si lo recorta.</>
+              ) : (
+                <>{citations} en vigor, comprobado en el BOE el {checkedOn}.</>
+              )
+            }
+          </p>
+          <p class="mt-4 flex items-center gap-2.5 font-medium">
+            <StageMeter right={right} />
+            {STATUS_LABEL[right.status]}
+          </p>
+        </div>
+      </div>
     </header>
 
-    <section aria-labelledby="certificado" class="border-t-2 border-ink py-12">
-      <h2 id="certificado" class="text-2xl font-semibold">Certificado de vigencia</h2>
-      <p class="mt-3 max-w-[62ch] text-muted">
+    <Section id="certificado" title="Certificado de vigencia">
+      <p slot="intro">
         Se emite de nuevo cada mañana, después de comprobar el BOE. Lleva la fecha de emisión porque una copia vieja puede
         seguir circulando cuando el derecho ya haya cambiado.
       </p>
+      <!-- The certificate is a sheet of white paper in both colour schemes. It loads after the font, which
+           the answer above needs first. -->
       <img
-        class="mt-6 h-auto w-full max-w-[48rem] border border-line"
+        class="h-auto w-full max-w-[46rem] rounded-[2px] shadow-[0_0_0_1px_var(--line),0_18px_40px_-18px_var(--shadow)]"
         src={certificatePath}
         width="1200"
         height="630"
+        fetchpriority="low"
+        decoding="async"
         alt={`Certificado de vigencia en el BOE de «${right.title}», con el sello ${answer === 'Sí.' ? 'VIGENTE' : answer === 'No.' ? 'de derecho perdido' : 'EN REVISIÓN'}.`}
       />
-      <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
-        <a href={certificatePath} download={`certificado-${right.id}.png`}>Descargar el certificado</a>
-        {shareTemplate && <ShareLink template={shareTemplate} url={pageUrl} />}
+      <p class="mt-7 flex flex-wrap gap-3">
+        <a class="btn" href={certificatePath} download={`certificado-${right.id}.png`}>Descargar el certificado</a>
+        {shareTemplate && <ShareLink class="btn btn-quiet" template={shareTemplate} url={pageUrl} />}
       </p>
-    </section>
+    </Section>
 
-    <div class="pb-12">
+    <div class="pb-14 sm:pb-20">
       <ShipmentTracking right={right} />
     </div>
 
-    <section aria-labelledby="detalle" class="border-t-2 border-ink py-12">
-      <h2 id="detalle" class="sr-only">Detalle</h2>
+    <Section id="detalle" title="El expediente">
       <div class="grid gap-8 sm:grid-cols-2 sm:gap-x-10">
         <RightDetails right={right} />
       </div>
-    </section>
+    </Section>
   </main>
 </Layout>

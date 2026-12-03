@@ -1,9 +1,10 @@
 ---
 import ShareLink from './ShareLink.astro';
 import RightDetails from './RightDetails.astro';
+import StageMeter from './StageMeter.astro';
 import { formatDay } from '../lib/format.ts';
 import { lawCitations, rightAnswer, rightPath } from '../lib/right-answer.ts';
-import { STATUS_BACKGROUND, STATUS_LABEL, watch } from '../lib/status.ts';
+import { STATUS_LABEL, checkedDay } from '../lib/status.ts';
 import type { TrackedRight } from '../lib/status.ts';
 
 interface Props {
@@ -13,16 +14,16 @@ interface Props {
 const { right } = Astro.props;
 const { answer, loss, shareTemplate } = rightAnswer(right);
 const citations = lawCitations(right);
-const checkedOn = formatDay(watch.checkedAt.slice(0, 10));
+const checkedOn = formatDay(checkedDay);
 const pageUrl = new URL(rightPath(right), Astro.site).href;
 ---
 
 <details id={right.id} class="group scroll-mt-6 border-b border-line">
   <summary
-    class="grid cursor-pointer grid-cols-[1rem_1fr] gap-x-3 gap-y-1 py-4 sm:grid-cols-[1rem_1fr_auto] sm:items-baseline"
+    class="grid cursor-pointer grid-cols-[1rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 py-4 active:bg-panel sm:grid-cols-[1rem_minmax(0,1fr)_auto] sm:items-baseline sm:gap-x-4"
   >
     <svg
-      class="disclosure mt-1.5 size-3 text-muted"
+      class="disclosure mt-[0.4rem] size-3.5 text-muted sm:self-start"
       viewBox="0 0 12 12"
       aria-hidden="true"
       fill="none"
@@ -30,18 +31,18 @@ const pageUrl = new URL(rightPath(right), Astro.site).href;
       stroke-width="1.75"><path d="M4 2l4 4-4 4"></path></svg
     >
     <span>
-      <span class="block text-lg font-semibold leading-snug">{right.title}</span>
-      <span class="block text-sm text-muted">{citations}</span>
+      <span class="block text-lg leading-snug font-semibold text-pretty group-open:font-bold">{right.title}</span>
+      <span class="condensed mt-0.5 block text-muted">{citations}</span>
     </span>
-    <span class="col-start-2 flex items-center gap-2 text-sm font-medium sm:col-start-3 sm:justify-end">
-      <span class={`size-2.5 shrink-0 rounded-[2px] ${STATUS_BACKGROUND[right.status]}`}></span>
+    <span class="col-start-2 flex items-center gap-2.5 text-sm font-medium sm:col-start-3 sm:flex-row-reverse">
+      <StageMeter right={right} />
       {STATUS_LABEL[right.status]}
     </span>
   </summary>
 
-  <div class="grid gap-6 pb-8 pl-7 text-[0.975rem] sm:grid-cols-2 sm:gap-x-10">
-    <section class="sm:col-span-2 flex flex-wrap items-baseline gap-x-4 gap-y-2 border-l-4 border-ink pl-4">
-      <p class="max-w-[60ch]">
+  <div class="grid gap-x-10 gap-y-7 pt-2 pb-9 pl-7 sm:grid-cols-2">
+    <section class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 bg-panel px-4 py-3.5 max-sm:-ml-7 sm:col-span-2">
+      <p class="max-w-[60ch] text-pretty">
         <span class="font-semibold">¿Todavía puedo {right.stillCan}?</span>{' '}
         {
           answer === 'No.' && loss ? (
@@ -61,7 +62,7 @@ const pageUrl = new URL(rightPath(right), Astro.site).href;
           )
         }
       </p>
-      {shareTemplate && <ShareLink class="shrink-0 text-sm font-semibold" template={shareTemplate} url={pageUrl} />}
+      {shareTemplate && <ShareLink class="shrink-0 py-1 text-sm font-semibold" template={shareTemplate} url={pageUrl} />}
     </section>
 
     <RightDetails right={right} />

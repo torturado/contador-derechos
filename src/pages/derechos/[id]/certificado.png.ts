@@ -5,13 +5,10 @@ import type { APIRoute, GetStaticPaths } from 'astro';
 
 import { madridToday } from '../../../lib/days.ts';
 import { formatDay } from '../../../lib/format.ts';
-import { CARD_HEIGHT, CARD_WIDTH, INK, LINE, MUTED, PAPER, PENDING_TEXT, STATUS_COLOR, box, pngResponse } from '../../../lib/share-card.ts';
+import { CARD_HEIGHT, CARD_WIDTH, INK, LINE, MUTED, PAPER, PENDING_TEXT, STAMP_INK, STATUS_COLOR, box, pngResponse } from '../../../lib/share-card.ts';
 import type { Node } from '../../../lib/share-card.ts';
-import { latestRightLoss, scannedThrough, trackedRights, watch } from '../../../lib/status.ts';
+import { checkedDay, latestRightLoss, scannedThrough, trackedRights } from '../../../lib/status.ts';
 import type { TrackedRight } from '../../../lib/status.ts';
-
-// The registry stamp pad: the --en-tramite violet, the darkest of the ladder.
-const STAMP_INK = '#3f2a85';
 
 export const getStaticPaths = (() => trackedRights.map((right) => ({ params: { id: right.id }, props: { right } }))) satisfies GetStaticPaths;
 
@@ -60,7 +57,7 @@ export const GET: APIRoute<{ right: TrackedRight }> = async ({ props, site }) =>
           { marginTop: 'auto', flexDirection: 'column', gap: 10, width: 730 },
           row(right.lawsWatched.length === 1 ? 'Norma' : 'Normas', ...right.lawsWatched.map((law) => `${law.rank} ${law.number}`)),
           row('Cambios desde el 29-N', String(right.findings.length)),
-          row('Comprobado el', formatDay(watch.checkedAt.slice(0, 10))),
+          row('Comprobado el', formatDay(checkedDay)),
           row('Último diario leído', scannedThrough ? formatDay(scannedThrough) : 'Ninguno'),
         ),
         box(

@@ -1,0 +1,18 @@
+---
+// How far a right has gone up the ladder, as four boxes: warned, in a programme, in the Cortes, lost.
+// The colour is the status colour, so a change awaiting review shows its steps in amber.
+import { STATUS_BACKGROUND, ladderStep } from '../lib/status.ts';
+import type { TrackedRight } from '../lib/status.ts';
+
+interface Props {
+  right: Pick<TrackedRight, 'status' | 'stage'>;
+  class?: string;
+}
+
+const { right } = Astro.props;
+const step = ladderStep(right);
+---
+
+<span class:list={['inline-flex shrink-0 gap-[3px]', Astro.props.class]} aria-hidden="true">
+  {[1, 2, 3, 4].map((box) => <span class={`h-3 w-2 rounded-[1px] ${box <= step ? STATUS_BACKGROUND[right.status] : 'shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--muted)_50%,transparent)]'}`} />)}
+</span>
