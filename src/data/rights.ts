@@ -36,6 +36,8 @@ export interface Review {
 export interface Right {
   id: string;
   title: string;
+  /** Completes «¿Todavía puedo …?» and «sigo pudiendo …»: a verb in the infinitive, lower case. */
+  stillCan: string;
   /** What the law guarantees today, in one or two sentences. */
   today: string;
   /** BOE identifiers of the consolidated laws that hold the right. */
@@ -87,6 +89,7 @@ export const rights: Array<Right> = [
   {
     id: 'vivienda',
     title: 'Alquiler con precio limitado en zonas tensionadas',
+    stillCan: 'alquilar a precio limitado en una zona tensionada',
     today:
       'La Ley de Vivienda permite declarar zonas de mercado tensionado, donde la renta de los nuevos contratos de alquiler puede quedar limitada por un índice de precios de referencia.',
     laws: ['BOE-A-2023-12203'],
@@ -114,6 +117,7 @@ export const rights: Array<Right> = [
   {
     id: 'ley-trans',
     title: 'Cambiar el sexo en el registro sin informes médicos',
+    stillCan: 'cambiar el sexo en el registro sin informes médicos',
     today:
       'Desde 2023, una persona puede rectificar la mención registral del sexo sin informes médicos ni tratamientos previos. La misma ley protege a las personas LGTBI frente a la discriminación.',
     laws: ['BOE-A-2023-5366'],
@@ -134,6 +138,7 @@ export const rights: Array<Right> = [
   {
     id: 'memoria',
     title: 'Que el Estado busque a los desaparecidos del franquismo',
+    stillCan: 'pedir al Estado que busque a los desaparecidos del franquismo',
     today:
       'La Ley de Memoria Democrática reconoce a las víctimas de la guerra y la dictadura el derecho a la verdad y obliga al Estado a buscar e identificar a los desaparecidos.',
     laws: ['BOE-A-2022-17099'],
@@ -157,6 +162,7 @@ export const rights: Array<Right> = [
   {
     id: 'eutanasia',
     title: 'Pedir ayuda para morir',
+    stillCan: 'pedir ayuda para morir',
     today:
       'La ley de eutanasia permite pedir ayuda médica para morir a quien sufre una enfermedad grave e incurable o un padecimiento crónico e imposibilitante.',
     laws: ['BOE-A-2021-4628'],
@@ -176,6 +182,7 @@ export const rights: Array<Right> = [
   {
     id: 'aborto',
     title: 'Abortar en la sanidad pública, también a los 16 y 17 años',
+    stillCan: 'abortar en la sanidad pública, también con 16 o 17 años',
     today:
       'La ley permite interrumpir el embarazo a petición de la mujer en las primeras 14 semanas, y desde 2023 las mujeres de 16 y 17 años pueden hacerlo sin permiso de sus padres.',
     laws: ['BOE-A-2010-3514'],
@@ -200,6 +207,7 @@ export const rights: Array<Right> = [
   {
     id: 'violencia-machista',
     title: 'Protección integral frente a la violencia machista',
+    stillCan: 'contar con la protección integral frente a la violencia machista',
     today:
       'La Ley de Violencia de Género y la ley de libertad sexual establecen juzgados especializados, medidas judiciales de protección, asistencia jurídica gratuita y centros de crisis abiertos las 24 horas.',
     laws: ['BOE-A-2004-21760', 'BOE-A-2022-14630'],
@@ -220,6 +228,7 @@ export const rights: Array<Right> = [
   {
     id: 'pensiones',
     title: 'Que las pensiones suban con el IPC',
+    stillCan: 'cobrar una pensión que sube con el IPC',
     today:
       'La Ley General de la Seguridad Social obliga a revalorizar cada año las pensiones contributivas según la inflación media del año anterior.',
     laws: ['BOE-A-2015-11724'],
@@ -252,6 +261,7 @@ export const rights: Array<Right> = [
   {
     id: 'protesta',
     title: 'Manifestarse sin penas desproporcionadas',
+    stillCan: 'manifestarme sin penas desproporcionadas',
     today:
       'El Código Penal castiga como desórdenes públicos alterar la paz pública actuando en grupo con violencia o intimidación. Manifestarse de forma pacífica no es delito.',
     laws: [PENAL_CODE],
@@ -272,6 +282,7 @@ export const rights: Array<Right> = [
   {
     id: 'expresion',
     title: 'Criticar a España, sus símbolos y la Corona',
+    stillCan: 'criticar a España, sus símbolos y la Corona',
     today:
       'El Código Penal castiga las ofensas y ultrajes a España y a sus símbolos, y las injurias a la Corona. El Comité de Derechos Humanos de la ONU pidió en 2025 derogar estos delitos.',
     laws: [PENAL_CODE],
@@ -290,6 +301,7 @@ export const rights: Array<Right> = [
   {
     id: 'asilo',
     title: 'Pedir asilo con garantías y no ser devuelto en caliente',
+    stillCan: 'pedir asilo con garantías',
     today:
       'La Ley de Asilo garantiza que quien pide protección internacional tenga un procedimiento individual, asistencia letrada e intérprete, y no sea devuelto a un país donde corra peligro.',
     laws: ['BOE-A-2009-17242'],
@@ -310,6 +322,7 @@ export const rights: Array<Right> = [
   {
     id: 'arraigo',
     title: 'Regularizarse por arraigo tras años en España',
+    stillCan: 'regularizarme por arraigo tras años en España',
     today:
       'La Ley de Extranjería y su reglamento permiten que una persona en situación irregular obtenga la residencia por arraigo social, sociolaboral, socioformativo o familiar.',
     laws: ['BOE-A-2000-544'],
@@ -329,6 +342,7 @@ export const rights: Array<Right> = [
   {
     id: 'velo-integral',
     title: 'Llevar burka o nicab en la calle',
+    stillCan: 'llevar burka o nicab en la calle',
     today:
       'Ninguna ley estatal prohíbe llevar velo integral en la vía pública. La Ley de Libertad Religiosa protege la libertad de manifestar las propias creencias.',
     laws: ['BOE-A-1980-15955'],

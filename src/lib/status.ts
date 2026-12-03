@@ -2,12 +2,11 @@ import watchJson from '../data/boe-watch.json';
 import { rights } from '../data/rights.ts';
 import type { Review, Right, Stage } from '../data/rights.ts';
 import { boeWatchSchema } from './boe-watch.ts';
+import { ELECTION_DATE, daysBetween } from './days.ts';
 import type { WatchedLaw } from './boe-watch.ts';
 
 export const watch = boeWatchSchema.parse(watchJson);
 
-/** Day of the general election; the streak of days without a lost right starts here. */
-export const ELECTION_DATE = '2026-11-29';
 
 /** Where a right stands. `pendiente` means the BOE changed one of its laws and nobody has judged it yet. */
 export type Status = Stage | 'pendiente' | 'perdido';
@@ -29,7 +28,8 @@ export interface TrackedRight extends Right {
   findings: Array<Finding>;
 }
 
-const LOSS_VERDICTS = new Set(['suprime', 'recorta']);
+/** Verdicts that count a right as lost. */
+export const LOSS_VERDICTS: ReadonlySet<string> = new Set(['suprime', 'recorta']);
 
 function findingsFor(right: Right, laws: Array<WatchedLaw>): Array<Finding> {
   const byId = new Map<string, Finding>();
@@ -134,7 +134,20 @@ export function timeline(list: Array<TrackedRight>): Array<TimelineEntry> {
   return [...entries.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id, 'en', { numeric: true }));
 }
 
+function cutsARight(entry: TimelineEntry): boolean {
+  return entry.affects.some(({ review }) => review && LOSS_VERDICTS.has(review.verdict));
+}
+
 /** The newest BOE change with a verdict that cuts a right, from a newest-first timeline. */
 export function latestLoss(entries: Array<TimelineEntry>): TimelineEntry | undefined {
-  return entries.find((entry) => entry.affects.some(({ review }) => review && LOSS_VERDICTS.has(review.verdict)));
+  return entries.find(cutsARight);
+}
+
+/**
+ * Lengths in days of the streaks that a lost right has already ended: from the election to the first
+ * loss, then from each loss to the next. The streak still running is not included.
+ */
+export function finishedStreaks(entries: Array<TimelineEntry>): Array<number> {
+  const lossDates = [...new Set(entries.flatMap((entry) => (cutsARight(entry) ? [entry.date] : [])))].sort();
+  return lossDates.map((date, index) => daysBetween(lossDates[index - 1] ?? ELECTION_DATE, date));
 }

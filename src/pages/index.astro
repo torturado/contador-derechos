@@ -2,14 +2,15 @@
 import RightEntry from '../components/RightEntry.astro';
 import Layout from '../layouts/Layout.astro';
 import { notTracked } from '../data/rights.ts';
-import { daysBetween, formatDateTime, formatDay, madridToday, plural } from '../lib/format.ts';
+import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
+import { formatDateTime, formatDay, plural } from '../lib/format.ts';
 import {
-  ELECTION_DATE,
   STATUS_BACKGROUND,
   STATUS_LABEL,
   STATUS_ORDER,
   VERDICT_LABEL,
   countByStatus,
+  finishedStreaks,
   latestLoss,
   timeline,
   trackedRights,
@@ -47,7 +48,26 @@ const scannedThrough = watch.gazette.scannedThrough;
 // the first value; the browser recomputes it, because the page can be served for days after a build.
 const lastLoss = latestLoss(changes);
 const streakStart = lastLoss?.date ?? ELECTION_DATE;
-const streakDays = daysBetween(streakStart, madridToday());
+const today = madridToday();
+const streakDays = daysBetween(streakStart, today);
+// A record only means something once a loss has ended a streak.
+const pastStreaks = finishedStreaks(changes);
+const pastRecord = pastStreaks.length > 0 ? Math.max(...pastStreaks) : undefined;
+
+// Every distinct warning, once, with the rights it named. One article can warn about several rights.
+const prophecies = [
+  ...Map.groupBy(
+    trackedRights.flatMap((right) => right.warnings.map((warning) => ({ warning, right }))),
+    ({ warning }) => warning.url,
+  ).values(),
+]
+  .map((group) => ({
+    ...group[0].warning,
+    quote: group.find(({ warning }) => warning.quote)?.warning.quote,
+    claim: group.length === 1 ? group[0].warning.claim : undefined,
+    rights: group.map(({ right }) => right),
+  }))
+  .sort((a, b) => a.date.localeCompare(b.date) || a.by.localeCompare(b.by, 'es'));
 ---
 
 <Layout title="¿Han quitado PP y Vox algún derecho?" description={description}>
@@ -61,8 +81,12 @@ const streakDays = daysBetween(streakStart, madridToday());
       <p class={`answer mt-3 sm:mt-4 ${lost > 0 ? 'text-perdido' : ''}`}>{answer}</p>
       <p class="mt-6 max-w-[58ch] text-lg sm:text-xl">{answerDetail}</p>
 
-      <div class="mt-10 flex max-w-[34rem] items-stretch border-2 border-ink" data-streak data-since={streakStart}>
-        <p class="streak-number flex min-w-[2.2ch] items-center justify-center bg-ink px-4 text-paper" data-streak-days>
+      <div class="mt-10 flex max-w-[34rem] items-stretch border-2 border-ink" data-streak>
+        <p
+          class="streak-number flex min-w-[2.2ch] items-center justify-center bg-ink px-4 text-paper"
+          data-days-since={streakStart}
+          data-streak-days
+        >
           {streakDays}
         </p>
         <div class="px-4 py-3">
@@ -78,6 +102,14 @@ const streakDays = daysBetween(streakStart, madridToday());
                 </>
               ) : (
                 <>Desde las elecciones del 29-N.</>
+              )
+            }
+            {
+              pastRecord !== undefined && (
+                <>
+                  {' '}Récord:{' '}
+                  <span class="whitespace-nowrap"><span data-record={pastRecord}>{Math.max(pastRecord, streakDays)}</span> días</span>.
+                </>
               )
             }
             {pending > 0 && <span class="font-semibold text-pendiente-text"> Si un cambio por revisar recorta un derecho, vuelve a cero.</span>}
@@ -174,6 +206,55 @@ const streakDays = daysBetween(streakStart, madridToday());
       </div>
     </section>
 
+    <section aria-labelledby="hemeroteca" class="border-t-2 border-ink py-12">
+      <h2 id="hemeroteca" class="text-2xl font-semibold">Hemeroteca de profecías</h2>
+      <p class="mt-3 max-w-[62ch] text-muted">
+        Cada aviso de que perderíamos derechos, con su fecha y lo que ha pasado desde entonces con los derechos que nombraba.
+      </p>
+      <ol class="mt-6 space-y-8">
+        {
+          prophecies.map((prophecy) => {
+            const lostSince = prophecy.rights.filter((right) => right.status === 'perdido').length;
+            return (
+              <li class="grid gap-x-6 sm:grid-cols-[7rem_1fr]">
+                <p class="text-sm text-muted">
+                  <time datetime={prophecy.date}>{formatDay(prophecy.date)}</time>
+                  <span class="block">
+                    hace <span data-days-since={prophecy.date}>{daysBetween(prophecy.date, today)}</span> días
+                  </span>
+                </p>
+                <div class="max-w-[68ch]">
+                  <p class="font-semibold">
+                    <a href={prophecy.url} rel="noopener" target="_blank">
+                      {prophecy.by}
+                    </a>
+                  </p>
+                  {prophecy.quote ? (
+                    <blockquote class="mt-1 italic">«{prophecy.quote}»</blockquote>
+                  ) : (
+                    prophecy.claim && <p class="mt-1">{prophecy.claim}</p>
+                  )}
+                  <p class="mt-2 text-sm text-muted">
+                    {prophecy.rights.length === 1 ? 'Derecho que nombraba: ' : 'Derechos que nombraba: '}
+                    {prophecy.rights.map((right, index) => (
+                      <>
+                        {index > 0 && ', '}
+                        <a href={`#${right.id}`}>{right.title.charAt(0).toLowerCase() + right.title.slice(1)}</a>
+                      </>
+                    ))}
+                    .
+                  </p>
+                  <p class={`mt-1 text-sm font-semibold ${lostSince > 0 ? 'text-perdido' : ''}`}>
+                    Perdidos hasta hoy: {lostSince} de {prophecy.rights.length}.
+                  </p>
+                </div>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </section>
+
     <section aria-labelledby="metodo" class="border-t-2 border-ink py-12">
       <h2 id="metodo" class="text-2xl font-semibold">Cómo contamos</h2>
       <p class="mt-3 max-w-[62ch]">
@@ -253,15 +334,31 @@ const streakDays = daysBetween(streakStart, madridToday());
   </main>
 
   <script>
-    import { daysBetween, madridToday } from '../lib/format.ts';
+    import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 
-    const streak = document.querySelector<HTMLElement>('[data-streak]');
-    const streakDays = streak?.querySelector('[data-streak-days]');
-    const streakUnit = streak?.querySelector('[data-streak-unit]');
-    if (streak?.dataset.since && streakDays && streakUnit) {
-      const days = daysBetween(streak.dataset.since, madridToday());
-      streakDays.textContent = String(days);
-      streakUnit.textContent = days === 1 ? 'día' : 'días';
+    // Day counts depend on today's date, and a built page is served for a day or more.
+    const today = madridToday();
+    for (const element of document.querySelectorAll<HTMLElement>('[data-days-since]')) {
+      const since = element.dataset.daysSince;
+      if (since) {
+        element.textContent = String(daysBetween(since, today));
+      }
+    }
+
+    const streakDays = Number(document.querySelector('[data-streak-days]')?.textContent);
+    const streakUnit = document.querySelector('[data-streak-unit]');
+    if (streakUnit) {
+      streakUnit.textContent = streakDays === 1 ? 'día' : 'días';
+    }
+    const record = document.querySelector<HTMLElement>('[data-record]');
+    if (record) {
+      record.textContent = String(Math.max(Number(record.dataset.record), streakDays));
+    }
+
+    const daysSinceElection = String(daysBetween(ELECTION_DATE, today));
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-share-template]')) {
+      const text = (link.dataset.shareTemplate ?? '').replace('{dias}', daysSinceElection);
+      link.href = `https://x.com/intent/post?${new URLSearchParams({ text, url: link.dataset.shareUrl ?? '' }).toString()}`;
     }
 
     // The page is static, so its age is only known in the reader's browser.

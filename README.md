@@ -4,7 +4,7 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 
 ## Cómo funciona
 
-- `src/data/rights.ts` es la lista editorial: cada derecho, quién avisa de que se perderá (con enlace), qué proponen PP y Vox, la ley estatal que lo recoge (identificador del BOE) y los veredictos sobre cada cambio.
+- `src/data/rights.ts` es la lista editorial: cada derecho (con la frase que completa «¿Todavía puedo…?»), quién avisa de que se perderá (con enlace), qué proponen PP y Vox, la ley estatal que lo recoge (identificador del BOE) y los veredictos sobre cada cambio.
 - `scripts/check-boe.ts` consulta la API de datos abiertos del BOE y escribe `src/data/boe-watch.json`:
   - si cada ley está derogada y qué normas publicadas después del 29-N la modifican (legislación consolidada);
   - qué disposiciones generales del diario citan esas leyes o las palabras clave del derecho (sumario diario, desde el 29-N).

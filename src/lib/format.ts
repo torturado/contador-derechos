@@ -23,26 +23,6 @@ export function formatDateTime(isoTimestamp: string): string {
   return dateTimeFormat.format(new Date(isoTimestamp));
 }
 
-const isoDayFormat = new Intl.DateTimeFormat('en-CA', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  timeZone: 'Europe/Madrid',
-});
-
-/** Today's date in Madrid as YYYY-MM-DD, whatever the reader's time zone. */
-export function madridToday(now: Date = new Date()): string {
-  return isoDayFormat.format(now);
-}
-
-/**
- * Calendar days from one ISO date to another, never below zero (a reader's clock can run behind).
- * Both dates are read as UTC, so DST never adds or removes an hour.
- */
-export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
-  return Math.max(0, Math.round((Date.parse(toIsoDate) - Date.parse(fromIsoDate)) / 86_400_000));
-}
-
 export function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }

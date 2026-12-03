@@ -1,6 +1,7 @@
 ---
+import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 import { formatDay } from '../lib/format.ts';
-import { STATUS_BACKGROUND, STATUS_LABEL, VERDICT_LABEL } from '../lib/status.ts';
+import { LOSS_VERDICTS, STATUS_BACKGROUND, STATUS_LABEL, VERDICT_LABEL, watch } from '../lib/status.ts';
 import type { TrackedRight } from '../lib/status.ts';
 
 interface Props {
@@ -10,6 +11,25 @@ interface Props {
 const { right } = Astro.props;
 const lawCitations = right.lawsWatched.map((law) => `${law.rank} ${law.number}`).join(' y ');
 const KIND_LABEL = { partido: 'Partido', ong: 'ONG', medio: 'Medio' } as const;
+
+// «¿Todavía puedo…?» answers from the status, so it never says yes while a change awaits review.
+// Findings are newest first, so the first loss is the latest.
+const loss = right.findings.find((finding) => finding.review && LOSS_VERDICTS.has(finding.review.verdict));
+const checkedOn = formatDay(watch.checkedAt.slice(0, 10));
+const pageUrl = `${Astro.site?.origin ?? ''}/#${right.id}`;
+// {dias} is replaced in the browser with the days since the election, so a cached page stays right.
+const shareTemplate =
+  right.status === 'perdido' && loss
+    ? `Día {dias} desde el 29-N: ya no puedo ${right.stillCan}. Lo quitó el BOE del ${formatDay(loss.date)} (${loss.id}).`
+    : right.status === 'pendiente'
+      ? undefined
+      : `Día {dias} desde el 29-N y sigo pudiendo ${right.stillCan}. Comprobado en el BOE: ${lawCitations}, en vigor.`;
+const shareHref =
+  shareTemplate &&
+  `https://x.com/intent/post?${new URLSearchParams({
+    text: shareTemplate.replace('{dias}', String(daysBetween(ELECTION_DATE, madridToday()))),
+    url: pageUrl,
+  }).toString()}`;
 ---
 
 <details id={right.id} class="group scroll-mt-6 border-b border-line">
@@ -35,6 +55,43 @@ const KIND_LABEL = { partido: 'Partido', ong: 'ONG', medio: 'Medio' } as const;
   </summary>
 
   <div class="grid gap-6 pb-8 pl-7 text-[0.975rem] sm:grid-cols-2 sm:gap-x-10">
+    <section class="sm:col-span-2 flex flex-wrap items-baseline gap-x-4 gap-y-2 border-l-4 border-ink pl-4">
+      <p class="max-w-[60ch]">
+        <span class="font-semibold">¿Todavía puedo {right.stillCan}?</span>{' '}
+        {
+          right.status === 'perdido' && loss ? (
+            <>
+              <span class="font-semibold text-perdido">No.</span> Lo quitó el BOE del {formatDay(loss.date)}:{' '}
+              <a href={loss.url} rel="noopener" target="_blank">{loss.id}</a>.
+            </>
+          ) : right.status === 'pendiente' ? (
+            <>
+              <span class="font-semibold text-pendiente-text">Por confirmar.</span> El BOE ha cambiado su ley y aún no hemos
+              revisado si lo recorta.
+            </>
+          ) : (
+            <>
+              <span class="font-semibold">Sí.</span> {lawCitations} en vigor, comprobado el {checkedOn}.
+            </>
+          )
+        }
+      </p>
+      {
+        shareTemplate && (
+          <a
+            class="shrink-0 text-sm font-semibold"
+            href={shareHref}
+            rel="noopener"
+            target="_blank"
+            data-share-template={shareTemplate}
+            data-share-url={pageUrl}
+          >
+            Tuitéalo
+          </a>
+        )
+      }
+    </section>
+
     <section class="sm:col-span-2">
       <h3 class="mb-1 text-sm font-semibold text-muted">Qué garantiza hoy</h3>
       <p class="max-w-[68ch]">{right.today}</p>
