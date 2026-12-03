@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "astro dev",
     "check:boe": "node scripts/check-boe.ts",
+    "pending:reviews": "node scripts/pending-reviews.ts",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "lint": "oxlint .",

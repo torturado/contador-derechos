@@ -11,7 +11,7 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
   - cuántos diarios y disposiciones generales publica el BOE cada día leído.
   Si una petición falla o la respuesta no tiene la forma esperada, el script falla sin escribir nada.
 - La web cuenta un derecho como perdido solo cuando un cambio del BOE tiene el veredicto `suprime` o `recorta`. Un cambio sin veredicto deja el derecho en «Cambio por revisar» y la respuesta en «Por confirmar».
-- `src/data/milestones.ts` guarda las fechas de la legislatura (Cortes, investidura, toma de posesión) que muestra el calendario de la portada. Se actualiza a mano: cuando se sepa la fecha de la investidura o de la toma de posesión, ponla con su fuente; los 100 días se calculan solos.
+- `src/data/milestones.ts` guarda las fechas de la legislatura (Cortes, investidura, toma de posesión) que muestra el calendario de la portada. Las fechas de la investidura y de la toma de posesión se ponen a mano, con su fuente, cuando se conocen; los 100 días se calculan solos.
 - `src/data/blacklist.ts` asocia los perfiles de «¿Estás en la lista negra?» con los derechos que les afectan. Un perfil que nombra un derecho que no existe hace fallar la compilación.
 
 ## Páginas
@@ -25,25 +25,16 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 
 ```sh
 pnpm install
-pnpm check:boe   # consulta el BOE y actualiza src/data/boe-watch.json
-pnpm build       # comprueba tipos y genera dist/
+pnpm check:boe        # consulta el BOE y actualiza src/data/boe-watch.json
+pnpm pending:reviews  # lista los cambios del BOE que aún no tienen veredicto
+pnpm build            # comprueba tipos y genera dist/
 pnpm lint
 pnpm dev
 ```
 
-## Revisar un cambio del BOE
+## Mantenimiento
 
-`.github/workflows/check-boe.yml` consulta el BOE cada mañana, sube `boe-watch.json` si cambia y abre una incidencia con los cambios nuevos. Para cada uno, añade su veredicto en `reviews` del derecho afectado:
-
-```ts
-reviews: {
-  'BOE-A-2027-1200': { verdict: 'suprime', date: '2027-01-21', note: 'Deroga la ley entera.' },
-},
-```
-
-Veredictos: `suprime`, `recorta` (cuentan como perdido), `no_afecta`, `amplia`. Un veredicto con un identificador que no corresponde a ningún cambio encontrado para ese derecho hace fallar la compilación.
-
-Cuando PP o Vox registren una iniciativa en las Cortes o el Gobierno apruebe un proyecto, cambia `stage` a `en_tramite` con su fuente.
+`.github/workflows/check-boe.yml` consulta el BOE cada mañana, sube `boe-watch.json` si cambia y abre una incidencia con los cambios nuevos. El resto lo hace un agente siguiendo `AGENTS.md`: dar un veredicto a cada cambio (`suprime`, `recorta`, `no_afecta` o `amplia`), poner las fechas del calendario y marcar un derecho como «En trámite» cuando haya una iniciativa en las Cortes. `CLAUDE.md` solo importa `AGENTS.md`, para que Claude Code lea las mismas instrucciones.
 
 ## Publicación
 

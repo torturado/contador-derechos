@@ -51,6 +51,6 @@ jobs:
             echo
             cat new-changes.md
             echo
-            echo 'Añade un veredicto (suprime, recorta, no_afecta o amplia) en `reviews` del derecho afectado en src/data/rights.ts.'
+            echo 'Añade un veredicto (suprime, recorta, no_afecta o amplia) en `reviews` del derecho afectado en src/data/rights.ts, como explica AGENTS.md. `pnpm pending:reviews` lista todo lo que sigue pendiente.'
           } > issue.md
           gh issue create --title "Revisar cambios del BOE del $(date -u +%Y-%m-%d)" --body-file issue.md

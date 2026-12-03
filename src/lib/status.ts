@@ -1,4 +1,4 @@
-import watchJson from '../data/boe-watch.json';
+import watchJson from '../data/boe-watch.json' with { type: 'json' };
 import { rights } from '../data/rights.ts';
 import type { Review, Right, Stage } from '../data/rights.ts';
 import { boeWatchSchema } from './boe-watch.ts';
