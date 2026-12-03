@@ -34,3 +34,7 @@ reviews: {
 Veredictos: `suprime`, `recorta` (cuentan como perdido), `no_afecta`, `amplia`. Un veredicto con un identificador que no corresponde a ningún cambio encontrado para ese derecho hace fallar la compilación.
 
 Cuando PP o Vox registren una iniciativa en las Cortes o el Gobierno apruebe un proyecto, cambia `stage` a `en_tramite` con su fuente.
+
+## Publicación
+
+La web está en https://derechos.derrumbar.top, en Coolify sobre el servidor `docker`. Coolify construye el `Dockerfile` (Astro compilado y servido con nginx, con `/health` para su comprobación) en cada push a `main`, que le llega por un webhook de GitHub. La comprobación diaria del BOE hace un commit cada mañana, así que la web se reconstruye a diario aunque no haya cambios.
