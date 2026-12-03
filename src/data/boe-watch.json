@@ -1,5 +1,5 @@
 {
-  "checkedAt": "2026-12-03T05:37:04.210Z",
+  "checkedAt": "2026-12-03T06:09:26.547Z",
   "laws": {
     "BOE-A-2023-12203": {
       "id": "BOE-A-2023-12203",
@@ -120,10 +120,101 @@
       "repealed": false,
       "annulled": false,
       "changes": []
+    },
+    "BOE-A-2003-10715": {
+      "id": "BOE-A-2003-10715",
+      "rank": "Ley",
+      "number": "16/2003",
+      "title": "Ley 16/2003, de 28 de mayo, de cohesión y calidad del Sistema Nacional de Salud.",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2003-10715",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
+    },
+    "BOE-A-2026-5714": {
+      "id": "BOE-A-2026-5714",
+      "rank": "Real Decreto",
+      "number": "180/2026",
+      "title": "Real Decreto 180/2026, de 11 de marzo, por el que se regula el reconocimiento del derecho a la protección de la salud y a la atención sanitaria con cargo a fondos públicos de las personas extranjeras que encontrándose en España no tengan su residencia legal en el territorio español.",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2026-5714",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
+    },
+    "BOE-A-2021-21007": {
+      "id": "BOE-A-2021-21007",
+      "rank": "Ley",
+      "number": "19/2021",
+      "title": "Ley 19/2021, de 20 de diciembre, por la que se establece el ingreso mínimo vital.",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2021-21007",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
+    },
+    "BOE-A-2015-11430": {
+      "id": "BOE-A-2015-11430",
+      "rank": "Real Decreto Legislativo",
+      "number": "2/2015",
+      "title": "Real Decreto Legislativo 2/2015, de 23 de octubre, por el que se aprueba el texto refundido de la Ley del Estatuto de los Trabajadores.",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-11430",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
+    },
+    "BOE-A-2021-21788": {
+      "id": "BOE-A-2021-21788",
+      "rank": "Real Decreto-ley",
+      "number": "32/2021",
+      "title": "Real Decreto-ley 32/2021, de 28 de diciembre, de medidas urgentes para la reforma laboral, la garantía de la estabilidad en el empleo y la transformación del mercado de trabajo.",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2021-21788",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
+    },
+    "BOE-A-2014-7684": {
+      "id": "BOE-A-2014-7684",
+      "rank": "Real Decreto",
+      "number": "625/2014",
+      "title": "Real Decreto 625/2014, de 18 de julio, por el que se regulan determinados aspectos de la gestión y control de los procesos por incapacidad temporal en los primeros trescientos sesenta y cinco días de su duración.",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2014-7684",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
+    },
+    "BOE-A-1985-5392": {
+      "id": "BOE-A-1985-5392",
+      "rank": "Ley",
+      "number": "7/1985",
+      "title": "Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392",
+      "repealed": false,
+      "annulled": false,
+      "changes": []
     }
   },
   "gazette": {
-    "scannedThrough": "2026-12-02",
+    "days": [
+      {
+        "date": "2026-11-29",
+        "issues": 0,
+        "generalProvisions": 0
+      },
+      {
+        "date": "2026-11-30",
+        "issues": 1,
+        "generalProvisions": 2
+      },
+      {
+        "date": "2026-12-01",
+        "issues": 1,
+        "generalProvisions": 0
+      },
+      {
+        "date": "2026-12-02",
+        "issues": 1,
+        "generalProvisions": 0
+      }
+    ],
     "hits": []
   }
 }

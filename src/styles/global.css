@@ -17,6 +17,8 @@
   --pendiente-text: #8a5300;
   --perdido: #c62828;
   --link: #3f2a85;
+  /* Only the status page uses green: the parody needs the colour every status page uses. */
+  --operativo: #1f7a4d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -34,6 +36,7 @@
     --pendiente-text: #f2b04a;
     --perdido: #ff6b5e;
     --link: #c2b5f2;
+    --operativo: #4cc38a;
   }
 }
 
@@ -51,6 +54,7 @@
   --color-pendiente-text: var(--pendiente-text);
   --color-perdido: var(--perdido);
   --color-link: var(--link);
+  --color-operativo: var(--operativo);
 }
 
 @layer base {
@@ -87,7 +91,8 @@
 .answer {
   font-stretch: 125%;
   font-weight: 800;
-  font-size: clamp(3.5rem, 15vw, 9.5rem);
+  /* «Por confirmar.» is the longest answer and must fit a 320px screen. */
+  font-size: clamp(2.5rem, 13vw, 9.5rem);
   line-height: 0.92;
   letter-spacing: -0.025em;
 }
@@ -125,4 +130,28 @@ details[open] .disclosure {
   .disclosure {
     transition: none;
   }
+}
+
+/* Funnel counts: the streak plate's cut, one step smaller. */
+.funnel-number {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: 2rem;
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The quiniela verdict uses the answer's cut, sized for the bordered ticket. */
+.verdict {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: clamp(2.25rem, 10vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+/* BOE identifiers break at their hyphens otherwise, which splits one reference across lines. */
+.boe-id {
+  white-space: nowrap;
 }

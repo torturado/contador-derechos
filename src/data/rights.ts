@@ -12,7 +12,7 @@ export type Stage = 'advertido' | 'prometido' | 'en_tramite';
 /** Verdict on one BOE change. `suprime` and `recorta` count as a lost right. */
 export type Verdict = 'suprime' | 'recorta' | 'no_afecta' | 'amplia';
 
-export type SourceKind = 'partido' | 'ong' | 'medio';
+export type SourceKind = 'partido' | 'sindicato' | 'ong' | 'medio';
 
 export interface Warning {
   by: string;
@@ -82,6 +82,33 @@ const amnestyReport = {
   label: 'Amnistía Internacional: análisis de los programas (24 nov 2026)',
   url: 'https://www.es.amnesty.org/fileadmin/user_upload/Manga_29N26_los_programas_frente_a_los_derechos_humanos.pdf',
 };
+
+const amnestyReportWarning = {
+  by: 'Amnistía Internacional',
+  kind: 'ong',
+  date: '2026-11-24',
+  url: amnestyReport.url,
+} as const;
+
+const psoeCeuta = {
+  by: 'PSOE de Ceuta (Luisma Tovar)',
+  kind: 'partido',
+  date: '2026-11-19',
+  url: 'https://ceutaactualidad.com/politica/psoe-llama-movilizacion-progresista-ceuta-29n-juego-estado-bienestar/20261119132402288952.html',
+} as const;
+
+const ppProgram = {
+  label: 'Programa del PP para el 29-N',
+  url: 'https://www.pp.es/wp-content/uploads/2026/11/PROGRAMA-ELECTORAL-PP-2026-RECONSTRUCCION-NACIONAL.pdf',
+};
+
+const voxProgram = {
+  label: 'Programa de Vox para el 29-N',
+  url: 'https://www.voxespana.es/wp-content/uploads/2026/11/Programa-completo-A5-1.pdf',
+};
+
+/** Headline count of Amnistía Internacional's analysis of the PP and Vox programmes. */
+export const amnestySetbacks = { count: 56, url: amnesty.url, reportUrl: amnestyReport.url };
 
 const PENAL_CODE = 'BOE-A-1995-25444';
 
@@ -355,6 +382,162 @@ export const rights: Array<Right> = [
       {
         ...amnesty,
         claim: 'Las prohibiciones generales del velo integral son discriminatorias y contrarias a la libertad de religión y de expresión.',
+      },
+    ],
+    reviews: {},
+  },
+  {
+    id: 'sanidad',
+    title: 'Ir al médico de la sanidad pública sin residencia legal',
+    stillCan: 'ir al médico de la sanidad pública sin tener residencia legal',
+    today:
+      'La Ley de cohesión y calidad del Sistema Nacional de Salud reconoce a las personas extranjeras sin residencia legal el derecho a la atención sanitaria con cargo a fondos públicos, en las mismas condiciones que a las españolas. Un real decreto de 2026 regula cómo se reconoce.',
+    laws: ['BOE-A-2003-10715', 'BOE-A-2026-5714'],
+    keywords: ['acceso universal al sistema nacional de salud', 'atencion sanitaria con cargo a fondos publicos'],
+    stage: 'prometido',
+    stageNote:
+      'El programa de Vox (medida 20) propone excluir de la sanidad pública a los extranjeros en situación ilegal «salvo casos de urgencia grave». Feijóo dijo en campaña que quien esté en situación irregular debe tener «unas prestaciones básicas»: salud pública, urgencias y emergencia vital.',
+    stageSources: [
+      voxProgram,
+      { label: 'Público: Feijóo sobre la sanidad de los migrantes (8 nov 2026)', url: 'https://publico.es/politica/partidos/feijoo-coalicion-gobierno-vox-depende.html' },
+      amnestyReport,
+    ],
+    warnings: [
+      {
+        ...amnestyReportWarning,
+        claim:
+          'La prioridad de «los españoles primero» discrimina a las personas migrantes en situación irregular en el acceso a la sanidad, salvo urgencias.',
+      },
+      {
+        ...psoeCeuta,
+        claim: 'Vox quiere quitar la atención sanitaria ordinaria a los extranjeros sin residencia legal.',
+        quote: 'Vox quiere acabar con la atención sanitaria pública y universal ordinaria a los extranjeros sin residencia legal, salvo urgencias graves',
+      },
+    ],
+    reviews: {},
+  },
+  {
+    id: 'ingreso-minimo',
+    title: 'Cobrar el ingreso mínimo vital sin ser español',
+    stillCan: 'cobrar el ingreso mínimo vital sin tener la nacionalidad española',
+    today:
+      'La ley del ingreso mínimo vital lo reconoce a quien vive en un hogar sin recursos suficientes y lleva al menos un año de residencia legal y efectiva en España, sea cual sea su nacionalidad.',
+    laws: ['BOE-A-2021-21007'],
+    keywords: ['ingreso minimo vital', 'renta de activacion'],
+    stage: 'prometido',
+    stageNote:
+      'El programa de Vox (medida 22) dice que el ingreso mínimo vital «atenderá únicamente las necesidades de los españoles con menos recursos». El del PP (medida 98) da prioridad en ayudas y prestaciones a quien tenga un «arraigo real, duradero y verificable con España», sin basarla solo en la nacionalidad.',
+    stageSources: [voxProgram, ppProgram],
+    warnings: [
+      {
+        by: 'Público',
+        kind: 'medio',
+        date: '2026-12-01',
+        url: 'https://www.publico.es/sociedad/pasara-ingreso-minimo-vital-elecciones-29n-propuestas-pp-vox.html',
+        claim: 'La propuesta de Vox dejaría sin el ingreso mínimo vital a los extranjeros que hoy pueden cobrarlo.',
+        quote: 'supondría excluir a los extranjeros que actualmente pueden recibir el IMV',
+      },
+      {
+        by: 'PSOE (Pedro Sánchez)',
+        kind: 'partido',
+        date: '2026-11-26',
+        url: 'https://www.elconfidencial.com/espana/2026-11-26/santiago-abascal-ingreso-minimo-vital-espanoles-1qrt_4473761/',
+        claim: 'En el debate electoral acusó a Vox de querer acabar con el ingreso mínimo vital.',
+        quote: 'cargarse el ingreso mínimo vital',
+      },
+      {
+        ...psoeCeuta,
+        claim: 'El PP quiere sustituir el ingreso mínimo vital por una «renta de activación» condicionada.',
+      },
+    ],
+    reviews: {},
+  },
+  {
+    id: 'contrato-indefinido',
+    title: 'Que el contrato sea indefinido salvo causa justificada',
+    stillCan: 'exigir un contrato indefinido si la empresa no justifica el temporal',
+    today:
+      'Desde la reforma laboral de 2021, el Estatuto de los Trabajadores presume que todo contrato es indefinido. Solo cabe uno temporal por circunstancias de la producción o para sustituir a otra persona, y quien es contratado sin cumplir esas reglas pasa a ser fijo.',
+    laws: ['BOE-A-2015-11430', 'BOE-A-2021-21788'],
+    keywords: ['estatuto de los trabajadores', 'reforma laboral', 'contratacion temporal'],
+    stage: 'prometido',
+    stageNote:
+      'El programa de Vox (medida 8) promete «derogar la legislación laboral de Sánchez». El del PP no propone derogar la reforma laboral de 2021.',
+    stageSources: [
+      voxProgram,
+      {
+        label: 'El Periódico: los planes laborales de PP y Vox (30 nov 2026)',
+        url: 'https://www.elperiodico.com/es/economia/20261130/pp-vox-propuestas-laborales-bajas-autonomos-pensiones-elecciones-generales-29-noviembre-137016293',
+      },
+    ],
+    warnings: [
+      {
+        by: 'CCOO (Javier Pacheco)',
+        kind: 'sindicato',
+        date: '2026-11-26',
+        url: 'https://www.elsaltodiario.com/laboral/reforma-podr%C3%ADa-derogar-pp-vox-logrado-reducir-temporalidad',
+        claim: 'Un Gobierno de PP y Vox desharía la reforma laboral que redujo la temporalidad.',
+        quote: 'Estoy convencido de que un Gobierno PP-Vox querrá cambiar hasta el Estatuto de los Trabajadores',
+      },
+    ],
+    reviews: {},
+  },
+  {
+    id: 'bajas',
+    title: 'Que solo la sanidad pública te dé el alta de una baja',
+    stillCan: 'seguir de baja por enfermedad común hasta que me dé el alta la sanidad pública',
+    today:
+      'En una baja por enfermedad común, el alta la da el médico del servicio público de salud o la inspección médica de la Seguridad Social. Las mutuas pueden proponer el alta, pero no darla.',
+    laws: ['BOE-A-2015-11724', 'BOE-A-2014-7684'],
+    keywords: ['incapacidad temporal', 'mutuas colaboradoras con la seguridad social'],
+    stage: 'prometido',
+    stageNote:
+      'El programa del PP (medida 175) promete reforzar «el papel de las mutuas para agilizar la gestión de la incapacidad temporal». Feijóo lo concretó en septiembre: «¿Vamos a facilitar que en determinadas patologías las mutuas puedan dar altas? Sí».',
+    stageSources: [
+      ppProgram,
+      {
+        label: 'El País: Feijóo y las altas de las mutuas (29 sep 2026)',
+        url: 'https://elpais.com/economia/2026-09-29/feijoo-dice-que-si-gobierna-concedera-mas-poder-a-las-mutuas-para-dar-de-alta-a-trabajadores-de-baja.html',
+      },
+    ],
+    warnings: [
+      {
+        by: 'UGT (Fernando Luján)',
+        kind: 'sindicato',
+        date: '2026-10-01',
+        url: 'https://www.publico.es/economia/enfermar-bajo-sospecha-pp-empresarios-redoblan-ofensiva-bajas-laborales.html',
+        claim: 'Que las mutuas den altas antepone el ahorro de las empresas a la salud de quien está de baja.',
+        quote: 'Eso supondría cruzar una línea roja',
+      },
+      {
+        by: 'USO (Sara García)',
+        kind: 'sindicato',
+        date: '2026-11-16',
+        url: 'https://www.publico.es/economia/agenda-laboral-pp-vox-enciende-alarmas-sindicales-bajas-desempleo-despidos.html',
+        claim: 'PP y Vox tratan como sospechoso a quien está de baja para recortar el gasto.',
+        quote:
+          'Una de las cosas que más nos preocupa es esta oleada que intenta criminalizar al trabajador enfermo en incapacidad temporal y a los médicos que dan las bajas hablando de un fraude generalizado en el absentismo',
+      },
+    ],
+    reviews: {},
+  },
+  {
+    id: 'padron',
+    title: 'Empadronarse donde se vive, con o sin papeles',
+    stillCan: 'empadronarme donde vivo aunque no tenga papeles',
+    today:
+      'La Ley de Bases del Régimen Local obliga a toda persona que vive en España a inscribirse en el padrón del municipio donde reside, sin exigir residencia legal.',
+    laws: ['BOE-A-1985-5392'],
+    keywords: ['padron municipal', 'empadronamiento'],
+    stage: 'prometido',
+    stageNote:
+      'El programa de Vox (medida 32) propone prohibir el alquiler a inmigrantes en situación ilegal y controlar su empadronamiento, «impidiendo que disfruten de los derechos que ello concede». El del PP declara nulo el empadronamiento de quien ocupe una vivienda (medida 157) y dice que el padrón, por sí solo, no bastará para acceder a ayudas no urgentes (medida 42).',
+    stageSources: [voxProgram, ppProgram, amnestyReport],
+    warnings: [
+      {
+        ...amnesty,
+        claim: 'Quitar el padrón deja a quien lo pierde sin la puerta de entrada a los servicios públicos.',
+        quote: 'anular el empadronamiento puede amenazar el acceso a la sanidad, la educación y los servicios sociales',
       },
     ],
     reviews: {},

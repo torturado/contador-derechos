@@ -39,13 +39,21 @@ export const gazetteHitSchema = z.object({
   url: z.url(),
 });
 
+export const gazetteDaySchema = z.object({
+  date: isoDate,
+  /** Gazettes published that day: 0 on Sundays, more than 1 with an extraordinary issue. */
+  issues: z.number().int().nonnegative(),
+  /** Items in section I, "Disposiciones generales", across that day's gazettes. */
+  generalProvisions: z.number().int().nonnegative(),
+});
+
 export const boeWatchSchema = z.object({
   /** Timestamp of the last successful check. */
   checkedAt: z.iso.datetime(),
   laws: z.record(z.string(), watchedLawSchema),
   gazette: z.object({
-    /** Last gazette day read. */
-    scannedThrough: isoDate.nullable(),
+    /** Every day read since the election, oldest first and without gaps; the last one is the latest day read. */
+    days: z.array(gazetteDaySchema),
     hits: z.array(gazetteHitSchema),
   }),
 });
@@ -53,4 +61,5 @@ export const boeWatchSchema = z.object({
 export type LawChange = z.infer<typeof lawChangeSchema>;
 export type WatchedLaw = z.infer<typeof watchedLawSchema>;
 export type GazetteHit = z.infer<typeof gazetteHitSchema>;
+export type GazetteDay = z.infer<typeof gazetteDaySchema>;
 export type BoeWatch = z.infer<typeof boeWatchSchema>;

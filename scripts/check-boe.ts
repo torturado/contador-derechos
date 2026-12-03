@@ -17,7 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { rights } from '../src/data/rights.ts';
 import { boeWatchSchema } from '../src/lib/boe-watch.ts';
-import type { BoeWatch, GazetteHit, LawChange, WatchedLaw } from '../src/lib/boe-watch.ts';
+import type { BoeWatch, GazetteDay, GazetteHit, LawChange, WatchedLaw } from '../src/lib/boe-watch.ts';
 
 const API = 'https://www.boe.es/datosabiertos/api';
 const OUTPUT = new URL('../src/data/boe-watch.json', import.meta.url);
@@ -31,7 +31,8 @@ const FIRST_DAY_AFTER_ELECTION = '2026-11-29';
 
 // Sections of the daily gazette that can change a right: general provisions and the
 // Constitutional Court.
-const GAZETTE_SECTIONS = new Set(['1', 'T']);
+const GENERAL_PROVISIONS_SECTION = '1';
+const GAZETTE_SECTIONS = new Set([GENERAL_PROVISIONS_SECTION, 'T']);
 
 // The API converts XML to JSON, so a list with a single element arrives as a plain object.
 const oneOrMany = <Schema extends z.ZodType>(schema: Schema) =>
@@ -90,6 +91,15 @@ const gazetteSummaryResponse = z.object({
     }),
   }),
 });
+
+type GazetteSection = z.output<typeof gazetteSummaryResponse>['data']['sumario']['diario'][number]['seccion'][number];
+
+/** Every item of the given gazette sections, whether listed under a department or under one of its headings. */
+function gazetteItems(sections: Array<GazetteSection>): Array<z.output<typeof gazetteItem>> {
+  return sections
+    .flatMap((section) => section.departamento ?? [])
+    .flatMap((department) => [...(department.item ?? []), ...(department.epigrafe ?? []).flatMap((heading) => heading.item)]);
+}
 
 const boeIdPattern = /^BOE-([A-Z])-(\d{4})-(\d+)$/;
 
@@ -256,19 +266,23 @@ async function main() {
   }));
 
   const hits: Array<GazetteHit> = [...(previous?.gazette.hits ?? [])];
+  const days: Array<GazetteDay> = [...(previous?.gazette.days ?? [])];
   const today = madridDay(new Date());
-  let scannedThrough = previous?.gazette.scannedThrough ?? null;
-  for (let day = scannedThrough ? nextDay(scannedThrough) : FIRST_DAY_AFTER_ELECTION; day <= today; day = nextDay(day)) {
+  const lastDayRead = days.at(-1)?.date;
+  for (let day = lastDayRead ? nextDay(lastDayRead) : FIRST_DAY_AFTER_ELECTION; day <= today; day = nextDay(day)) {
     const gazette = await getGazette(day);
     // No gazette on Sundays. Today's may not be out yet: stop so the next run retries it.
     if (gazette === null && day === today) {
       break;
     }
-    const items = (gazette?.data.sumario.diario ?? [])
-      .flatMap((issue) => issue.seccion)
-      .filter((section) => GAZETTE_SECTIONS.has(section.codigo))
-      .flatMap((section) => section.departamento ?? [])
-      .flatMap((department) => [...(department.item ?? []), ...(department.epigrafe ?? []).flatMap((heading) => heading.item)]);
+    const issues = gazette?.data.sumario.diario ?? [];
+    const sections = issues.flatMap((issue) => issue.seccion);
+    const items = gazetteItems(sections.filter((section) => GAZETTE_SECTIONS.has(section.codigo)));
+    days.push({
+      date: day,
+      issues: issues.length,
+      generalProvisions: gazetteItems(sections.filter((section) => section.codigo === GENERAL_PROVISIONS_SECTION)).length,
+    });
     for (const item of items) {
       const title = normalize(item.titulo);
       const rightIds = matchers.filter((matcher) => matcher.patterns.some((pattern) => pattern.test(title))).map((matcher) => matcher.rightId);
@@ -282,19 +296,18 @@ async function main() {
         });
       }
     }
-    scannedThrough = day;
   }
 
   const watch: BoeWatch = {
     checkedAt: new Date().toISOString(),
     laws,
-    gazette: { scannedThrough, hits: hits.toSorted(byPublication) },
+    gazette: { days, hits: hits.toSorted(byPublication) },
   };
   await writeFile(OUTPUT, `${JSON.stringify(watch, null, 2)}\n`);
 
   const changeCount = Object.values(laws).reduce((sum, law) => sum + law.changes.length, 0);
   process.stdout.write(
-    `BOE checked through ${scannedThrough ?? 'no day'}: ${Object.keys(laws).length} laws, ${changeCount} consolidated changes and ${hits.length} gazette matches after the election.\n`,
+    `BOE checked through ${days.at(-1)?.date ?? 'no day'}: ${Object.keys(laws).length} laws, ${changeCount} consolidated changes and ${hits.length} gazette matches after the election.\n`,
   );
 
   // One line per change not seen in the previous run. The scheduled workflow turns these lines

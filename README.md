@@ -7,9 +7,19 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 - `src/data/rights.ts` es la lista editorial: cada derecho (con la frase que completa «¿Todavía puedo…?»), quién avisa de que se perderá (con enlace), qué proponen PP y Vox, la ley estatal que lo recoge (identificador del BOE) y los veredictos sobre cada cambio.
 - `scripts/check-boe.ts` consulta la API de datos abiertos del BOE y escribe `src/data/boe-watch.json`:
   - si cada ley está derogada y qué normas publicadas después del 29-N la modifican (legislación consolidada);
-  - qué disposiciones generales del diario citan esas leyes o las palabras clave del derecho (sumario diario, desde el 29-N).
+  - qué disposiciones generales del diario citan esas leyes o las palabras clave del derecho (sumario diario, desde el 29-N);
+  - cuántos diarios y disposiciones generales publica el BOE cada día leído.
   Si una petición falla o la respuesta no tiene la forma esperada, el script falla sin escribir nada.
 - La web cuenta un derecho como perdido solo cuando un cambio del BOE tiene el veredicto `suprime` o `recorta`. Un cambio sin veredicto deja el derecho en «Cambio por revisar» y la respuesta en «Por confirmar».
+- `src/data/milestones.ts` guarda las fechas de la legislatura (Cortes, investidura, toma de posesión) que muestra el calendario de la portada. Se actualiza a mano: cuando se sepa la fecha de la investidura o de la toma de posesión, ponla con su fuente; los 100 días se calculan solos.
+- `src/data/blacklist.ts` asocia los perfiles de «¿Estás en la lista negra?» con los derechos que les afectan. Un perfil que nombra un derecho que no existe hace fallar la compilación.
+
+## Páginas
+
+- `/`: la respuesta, los días sin perder ningún derecho, el ritmo de la motosierra, lo que ha publicado el BOE, el embudo del titular al BOE, los derechos, el calendario y la hemeroteca.
+- `/estado/`: los derechos como una página de estado de servidores, con una barra por día. Un día sin leer en el BOE sale en gris.
+- `/derechos/<id>/`: la ficha de cada derecho, con su certificado de vigencia (`certificado.png`, que también es su tarjeta para redes) y el seguimiento del envío.
+- `/lista-negra/` y `/quiniela/`: funcionan en el navegador y guardan la elección en la dirección, para poder compartirla.
 
 ## Tareas
 

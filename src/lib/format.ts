@@ -26,3 +26,8 @@ export function formatDateTime(isoTimestamp: string): string {
 export function plural(count: number, singular: string, pluralForm: string): string {
   return `${count} ${count === 1 ? singular : pluralForm}`;
 }
+
+/** «Faltan 3 días» before a date, «Es hoy» on it. */
+export function untilLabel(days: number): string {
+  return days === 0 ? 'Es hoy' : days === 1 ? 'Falta 1 día' : `Faltan ${days} días`;
+}

@@ -23,3 +23,8 @@ export function madridToday(now: Date = new Date()): string {
 export function daysBetween(fromIsoDate: string, toIsoDate: string): number {
   return Math.max(0, Math.round((Date.parse(toIsoDate) - Date.parse(fromIsoDate)) / 86_400_000));
 }
+
+/** The ISO date a number of calendar days after another. */
+export function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(isoDate) + days * 86_400_000).toISOString().slice(0, 10);
+}

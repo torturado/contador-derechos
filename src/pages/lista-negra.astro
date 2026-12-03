@@ -1,0 +1,161 @@
+---
+// «¿Estás en la lista negra?»: the reader ticks what applies to them and sees how many tracked rights
+// the warnings put at risk for them, and how many the BOE has taken. Everything runs in the browser;
+// the choice lives in the address (?soy=…) so a result can be shared.
+import Layout from '../layouts/Layout.astro';
+import { blacklistQuote, profiles } from '../data/blacklist.ts';
+import { formatDay } from '../lib/format.ts';
+import { rightPath } from '../lib/right-answer.ts';
+import { STATUS_BACKGROUND, STATUS_LABEL, trackedRights } from '../lib/status.ts';
+
+const rightIds = new Set(trackedRights.map((right) => right.id));
+for (const profile of profiles) {
+  for (const id of profile.rightIds) {
+    if (!rightIds.has(id)) {
+      throw new Error(`Profile "${profile.id}" names "${id}", which is not a tracked right.`);
+    }
+  }
+}
+---
+
+<Layout
+  title="¿Estás en la lista negra?"
+  description="Marca lo que va contigo y mira por cuántos derechos estás en la lista negra de PP y Vox, según quienes avisan, y cuántos te han quitado ya en el BOE."
+>
+  <main class="mx-auto max-w-[60rem] px-4 pb-16 sm:px-8">
+    <header class="pt-14 pb-10 sm:pt-20">
+      <h1 class="text-2xl font-semibold sm:text-[2rem]">¿Estás en la lista negra?</h1>
+      <figure class="mt-6 max-w-[58ch] border-l-4 border-ink pl-4">
+        <blockquote class="text-lg italic sm:text-xl">«{blacklistQuote.text}».</blockquote>
+        <figcaption class="mt-2 text-sm text-muted">
+          <a href={blacklistQuote.url} rel="noopener" target="_blank">{blacklistQuote.by}</a>, {formatDay(blacklistQuote.date)}
+        </figcaption>
+      </figure>
+      <p class="mt-6 max-w-[58ch]">
+        Marca lo que va contigo. Te decimos por cuántos derechos estás en la lista, según quienes avisan, y cuántos te han
+        quitado ya en el BOE.
+      </p>
+    </header>
+
+    <form data-blacklist>
+      <fieldset>
+        <legend class="sr-only">Lo que va contigo</legend>
+        <div class="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+          {
+            profiles.map((profile) => (
+              <label class="flex cursor-pointer items-start gap-3 py-2">
+                <input type="checkbox" name="soy" value={profile.id} data-rights={profile.rightIds.join(' ')} class="mt-1 size-4 shrink-0 accent-[var(--ink)]" />
+                <span>{profile.label}</span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+    </form>
+
+    <section aria-labelledby="resultado" class="mt-10 border-t-2 border-ink pt-8" aria-live="polite">
+      <h2 id="resultado" class="text-xl font-semibold sm:text-2xl" data-result-headline>Marca al menos una casilla.</h2>
+      <div data-result-body hidden>
+        <p class="mt-4 text-lg">Te han quitado en el BOE:</p>
+        <p class="answer" data-result-lost>0 de 0</p>
+        <ul class="mt-8 border-t border-line">
+          {
+            trackedRights.map((right) => (
+              <li class="border-b border-line py-3" data-right={right.id} data-lost={right.status === 'perdido' ? 'true' : 'false'} hidden>
+                <a href={rightPath(right)} class="font-semibold">
+                  {right.title}
+                </a>
+                <span class="ml-2 inline-flex items-center gap-2 text-sm">
+                  <span aria-hidden="true" class={`size-2.5 rounded-[2px] ${STATUS_BACKGROUND[right.status]}`} />
+                  {STATUS_LABEL[right.status]}
+                </span>
+              </li>
+            ))
+          }
+        </ul>
+        <a class="mt-6 inline-block font-semibold" href="https://x.com/intent/post" rel="noopener" target="_blank" data-result-share>
+          Tuitéalo
+        </a>
+      </div>
+      <ul class="mt-6 space-y-2 text-muted" data-result-notes>
+        {
+          profiles
+            .filter((profile) => profile.untrackedNote)
+            .map((profile) => (
+              <li data-note-for={profile.id} hidden>
+                <span class="font-semibold">{profile.label}.</span> {profile.untrackedNote}
+              </li>
+            ))
+        }
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
+    import { plural } from '../lib/format.ts';
+
+    const form = document.querySelector<HTMLFormElement>('form[data-blacklist]');
+    const headline = document.querySelector<HTMLElement>('[data-result-headline]');
+    const body = document.querySelector<HTMLElement>('[data-result-body]');
+    const lostLine = document.querySelector<HTMLElement>('[data-result-lost]');
+    const share = document.querySelector<HTMLAnchorElement>('[data-result-share]');
+
+    function render(): void {
+      if (!form || !headline || !body || !lostLine || !share) {
+        return;
+      }
+      const checked = [...form.querySelectorAll<HTMLInputElement>('input[name="soy"]:checked')];
+      const chosen = new Set(checked.flatMap((input) => (input.dataset.rights ?? '').split(' ').filter(Boolean)));
+
+      const url = new URL(window.location.href);
+      if (checked.length > 0) {
+        url.searchParams.set('soy', checked.map((input) => input.value).join(','));
+      } else {
+        url.searchParams.delete('soy');
+      }
+      history.replaceState(null, '', url);
+
+      let lost = 0;
+      for (const item of document.querySelectorAll<HTMLElement>('[data-right]')) {
+        const listed = chosen.has(item.dataset.right ?? '');
+        item.hidden = !listed;
+        if (listed && item.dataset.lost === 'true') {
+          lost += 1;
+        }
+      }
+      const chosenProfiles = new Set(checked.map((input) => input.value));
+      for (const note of document.querySelectorAll<HTMLElement>('[data-note-for]')) {
+        note.hidden = !chosenProfiles.has(note.dataset.noteFor ?? '');
+      }
+
+      if (checked.length === 0) {
+        headline.textContent = 'Marca al menos una casilla.';
+        body.hidden = true;
+        return;
+      }
+      if (chosen.size === 0) {
+        headline.textContent = 'No estás en la lista por ningún derecho que se pueda vigilar en el BOE.';
+        body.hidden = true;
+        return;
+      }
+      headline.textContent = `Según quienes avisan, estás en la lista negra por ${plural(chosen.size, 'derecho', 'derechos')}.`;
+      lostLine.textContent = `${lost} de ${chosen.size}`;
+      lostLine.classList.toggle('text-perdido', lost > 0);
+      body.hidden = false;
+
+      const days = daysBetween(ELECTION_DATE, madridToday());
+      const text = `Según los avisos, estoy en la lista negra de PP y Vox por ${plural(chosen.size, 'derecho', 'derechos')}. Día ${days} desde el 29-N: me han quitado ${lost}.`;
+      share.href = `https://x.com/intent/post?${new URLSearchParams({ text, url: url.href }).toString()}`;
+    }
+
+    if (form) {
+      const fromAddress = new Set((new URL(window.location.href).searchParams.get('soy') ?? '').split(','));
+      for (const input of form.querySelectorAll<HTMLInputElement>('input[name="soy"]')) {
+        input.checked = fromAddress.has(input.value);
+      }
+      form.addEventListener('change', render);
+      render();
+    }
+  </script>
+</Layout>

@@ -1,0 +1,19 @@
+---
+// When the BOE was last checked, with a warning the script in Layout.astro shows when the check is old.
+import { formatDateTime, formatDay } from '../lib/format.ts';
+import { scannedThrough, watch } from '../lib/status.ts';
+
+interface Props {
+  class?: string;
+}
+---
+
+<p class:list={['text-sm text-muted', Astro.props.class]}>
+  Comprobado en la API de datos abiertos del BOE el{' '}
+  <time datetime={watch.checkedAt} data-checked-at>{formatDateTime(watch.checkedAt)}</time>{
+    scannedThrough && <>, con el diario del {formatDay(scannedThrough)} incluido</>
+  }.{' '}
+  <span data-stale-warning hidden class="font-semibold text-pendiente-text">
+    La comprobación tiene más de dos días: puede faltar algún cambio.
+  </span>
+</p>

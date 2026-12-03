@@ -1,0 +1,181 @@
+---
+// The rights as a server status page: one strip of days per right, availability since the election
+// and an incident log built from the BOE changes.
+import CheckedAt from '../components/CheckedAt.astro';
+import Layout from '../layouts/Layout.astro';
+import { ELECTION_DATE, addDays, daysBetween, madridToday } from '../lib/days.ts';
+import { formatDay, plural } from '../lib/format.ts';
+import { rightPath } from '../lib/right-answer.ts';
+import { LOSS_VERDICTS, VERDICT_LABEL, dayState, scannedThrough, timeline, trackedRights } from '../lib/status.ts';
+import type { DayState, Status } from '../lib/status.ts';
+
+// At most the last 90 days, like the status pages this one copies, and 30 on phones, where 90 bars do
+// not fit.
+const SHOWN_DAYS = 90;
+const SHOWN_DAYS_NARROW = 30;
+const today = madridToday();
+const firstShown = [ELECTION_DATE, addDays(today, -(SHOWN_DAYS - 1))].toSorted().at(-1) ?? ELECTION_DATE;
+const shownDays = Array.from({ length: daysBetween(firstShown, today) + 1 }, (_, index) => addDays(firstShown, index));
+const firstShownNarrow = shownDays.at(-SHOWN_DAYS_NARROW) ?? firstShown;
+const checkedDays = scannedThrough ? Array.from({ length: daysBetween(ELECTION_DATE, scannedThrough) + 1 }, (_, index) => addDays(ELECTION_DATE, index)) : [];
+
+const DAY_BACKGROUND: Record<DayState, string> = {
+  operativo: 'bg-operativo',
+  incidente: 'bg-pendiente',
+  caido: 'bg-perdido',
+  sin_comprobar: 'bg-line',
+};
+const DAY_LABEL: Record<DayState, string> = {
+  operativo: 'operativo',
+  incidente: 'incidente en investigación',
+  caido: 'caído',
+  sin_comprobar: 'sin comprobar',
+};
+
+type CurrentState = 'operativo' | 'incidente' | 'caido';
+const currentState = (status: Status): CurrentState => (status === 'perdido' ? 'caido' : status === 'pendiente' ? 'incidente' : 'operativo');
+const CURRENT_LABEL: Record<CurrentState, string> = { operativo: 'Operativo', incidente: 'Incidente en investigación', caido: 'Caído' };
+const CURRENT_TEXT: Record<CurrentState, string> = { operativo: 'text-operativo', incidente: 'text-pendiente-text', caido: 'text-perdido' };
+const CURRENT_BORDER: Record<CurrentState, string> = { operativo: 'border-operativo', incidente: 'border-pendiente', caido: 'border-perdido' };
+
+// Rounded down, so a single day down never shows as 100,0 %.
+const percentFormat = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+function availability(up: number, checked: number): string {
+  return `${percentFormat.format(checked === 0 ? 100 : Math.floor((up / checked) * 1000) / 10)} %`;
+}
+
+const rows = trackedRights.map((right) => {
+  const down = checkedDays.filter((day) => dayState(right, day) === 'caido').length;
+  return {
+    right,
+    current: currentState(right.status),
+    days: shownDays.map((day) => ({ day, state: dayState(right, day) })),
+    down,
+  };
+});
+const totalChecked = checkedDays.length * rows.length;
+const totalUp = totalChecked - rows.reduce((sum, row) => sum + row.down, 0);
+const downNow = rows.filter((row) => row.current === 'caido').length;
+const incidentsNow = rows.filter((row) => row.current === 'incidente').length;
+const overall: CurrentState = downNow > 0 ? 'caido' : incidentsNow > 0 ? 'incidente' : 'operativo';
+const headline =
+  overall === 'caido'
+    ? `${plural(downNow, 'derecho caído', 'derechos caídos')}`
+    : overall === 'incidente'
+      ? `${plural(incidentsNow, 'incidente', 'incidentes')} en investigación`
+      : 'Todos los derechos operativos';
+const incidents = timeline(trackedRights);
+---
+
+<Layout
+  title="Estado de los derechos"
+  description={`${headline}. Disponibilidad desde el 29-N: ${availability(totalUp, totalChecked)}, comprobada en el BOE.`}
+>
+  <main class="mx-auto max-w-[60rem] px-4 sm:px-8">
+    <header class="pt-14 pb-10 sm:pt-20">
+      <h1 class="text-2xl font-semibold sm:text-[2rem]">Estado de los derechos</h1>
+      <p class={`mt-6 border-l-8 bg-panel px-5 py-4 text-xl font-semibold sm:text-2xl ${CURRENT_BORDER[overall]}`}>{headline}</p>
+      <p class="mt-4 text-lg">
+        Disponibilidad desde el 29-N: <strong class="whitespace-nowrap">{availability(totalUp, totalChecked)}</strong>.
+      </p>
+      <CheckedAt class="mt-3" />
+    </header>
+
+    <section aria-labelledby="derechos-estado">
+      <h2 id="derechos-estado" class="sr-only">Derechos</h2>
+      <ul class="border-y border-line">
+        {
+          rows.map(({ right, current, days, down }) => (
+            <li class="border-b border-line py-5 last:border-b-0">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <a href={rightPath(right)} class="font-semibold text-ink no-underline hover:underline">
+                  {right.title}
+                </a>
+                <span class={`text-sm font-semibold ${CURRENT_TEXT[current]}`}>{CURRENT_LABEL[current]}</span>
+              </div>
+              <ol class="mt-3 flex h-8 gap-[2px]" aria-label="Estado de cada día">
+                {days.map(({ day, state }, index) => (
+                  <li
+                    class={`flex-1 rounded-[2px] ${DAY_BACKGROUND[state]} ${index < days.length - SHOWN_DAYS_NARROW ? 'max-sm:hidden' : ''}`}
+                    title={`${formatDay(day)}: ${DAY_LABEL[state]}`}
+                  >
+                    <span class="sr-only">
+                      {formatDay(day)}: {DAY_LABEL[state]}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p class="mt-1.5 flex justify-between gap-4 text-xs text-muted">
+                <span class="max-sm:hidden">{formatDay(firstShown)}</span>
+                <span class="sm:hidden">{formatDay(firstShownNarrow)}</span>
+                <span>{availability(checkedDays.length - down, checkedDays.length)} desde el 29-N</span>
+                <span>{formatDay(today)}</span>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label="Leyenda">
+        {
+          (['operativo', 'incidente', 'caido', 'sin_comprobar'] as const).map((state) => (
+            <li class="flex items-center gap-2">
+              <span aria-hidden="true" class={`size-2.5 rounded-[2px] ${DAY_BACKGROUND[state]}`} />
+              <span class="first-letter:uppercase">{DAY_LABEL[state]}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="incidentes" class="mt-12 border-t-2 border-ink py-12">
+      <h2 id="incidentes" class="text-2xl font-semibold">Historial de incidentes</h2>
+      {
+        incidents.length === 0 ? (
+          <p class="mt-3 max-w-[62ch] text-muted">
+            Sin incidentes desde el 29-N. Un incidente se abre cuando el BOE publica una norma que toca la ley de un derecho,
+            y se cierra cuando la revisamos.
+          </p>
+        ) : (
+          <ol class="mt-6 space-y-6">
+            {incidents.map((incident) => (
+              <li class="grid gap-x-6 sm:grid-cols-[7rem_1fr]">
+                <time class="text-sm text-muted" datetime={incident.date}>
+                  {formatDay(incident.date)}
+                </time>
+                <div>
+                  <p>
+                    <a class="boe-id" href={incident.url} rel="noopener" target="_blank">
+                      {incident.id}
+                    </a>
+                  </p>
+                  <p class="max-w-[68ch] first-letter:uppercase">{incident.text}</p>
+                  <ul class="mt-1 text-sm">
+                    {incident.affects.map(({ right, review }) => (
+                      <li>
+                        <a href={rightPath(right)}>{right.title}</a>:{' '}
+                        <span
+                          class={`font-semibold ${!review ? 'text-pendiente-text' : LOSS_VERDICTS.has(review.verdict) ? 'text-perdido' : ''}`}
+                        >
+                          {!review
+                            ? 'en investigación'
+                            : LOSS_VERDICTS.has(review.verdict)
+                              ? `caída confirmada (${VERDICT_LABEL[review.verdict].toLowerCase()})`
+                              : `resuelto sin pérdida (${VERDICT_LABEL[review.verdict].toLowerCase()})`}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+      <p class="mt-10 max-w-[62ch] text-sm text-muted">
+        Un día cuenta como comprobado cuando hemos leído su diario del BOE; los que aún no hemos leído salen en gris, nunca en
+        verde. Un derecho cae el día en que el BOE publica la norma que lo suprime o lo recorta, y la disponibilidad es la
+        parte de los días comprobados en que no estaba caído.
+      </p>
+    </section>
+  </main>
+</Layout>

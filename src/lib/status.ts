@@ -7,6 +7,14 @@ import type { WatchedLaw } from './boe-watch.ts';
 
 export const watch = boeWatchSchema.parse(watchJson);
 
+/** Last gazette day read. Every day from the election up to it has been read. */
+export const scannedThrough: string | undefined = watch.gazette.days.at(-1)?.date;
+
+/** What the BOE published from the election to the last day read. */
+export const gazetteTotals = {
+  issues: watch.gazette.days.reduce((sum, day) => sum + day.issues, 0),
+  generalProvisions: watch.gazette.days.reduce((sum, day) => sum + day.generalProvisions, 0),
+};
 
 /** Where a right stands. `pendiente` means the BOE changed one of its laws and nobody has judged it yet. */
 export type Status = Stage | 'pendiente' | 'perdido';
@@ -150,4 +158,41 @@ export function latestLoss(entries: Array<TimelineEntry>): TimelineEntry | undef
 export function finishedStreaks(entries: Array<TimelineEntry>): Array<number> {
   const lossDates = [...new Set(entries.flatMap((entry) => (cutsARight(entry) ? [entry.date] : [])))].sort();
   return lossDates.map((date, index) => daysBetween(lossDates[index - 1] ?? ELECTION_DATE, date));
+}
+
+function isLoss(finding: Finding): boolean {
+  return finding.review !== undefined && LOSS_VERDICTS.has(finding.review.verdict);
+}
+
+/** The BOE change that cut the right first, if any. Findings are newest first. */
+export function firstLoss(right: TrackedRight): Finding | undefined {
+  return right.findings.findLast(isLoss);
+}
+
+/** The BOE change that cut the right last, if any. */
+export function latestRightLoss(right: TrackedRight): Finding | undefined {
+  return right.findings.find(isLoss);
+}
+
+/** Rights whose first loss was published on or before the given ISO date. */
+export function lostBy(list: Array<TrackedRight>, isoDate: string): number {
+  return list.filter((right) => {
+    const loss = firstLoss(right);
+    return loss !== undefined && loss.date <= isoDate;
+  }).length;
+}
+
+/**
+ * State of a right on one day, for the status page. A day after the last gazette read is unchecked,
+ * never operational. A loss counts from its BOE date onwards; an unreviewed change marks an incident
+ * from its date until an editor gives it a verdict.
+ */
+export type DayState = 'operativo' | 'incidente' | 'caido' | 'sin_comprobar';
+
+export function dayState(right: TrackedRight, isoDate: string): DayState {
+  if (scannedThrough === undefined || isoDate > scannedThrough) {return 'sin_comprobar';}
+  const loss = firstLoss(right);
+  if (loss && loss.date <= isoDate) {return 'caido';}
+  if (right.findings.some((finding) => !finding.review && finding.date <= isoDate)) {return 'incidente';}
+  return 'operativo';
 }

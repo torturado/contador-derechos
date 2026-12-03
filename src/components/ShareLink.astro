@@ -1,0 +1,16 @@
+---
+// «Tuitéalo» link. The script in Layout.astro rebuilds the href in the browser so {dias} is today's.
+import { shareHref } from '../lib/right-answer.ts';
+
+interface Props {
+  template: string;
+  url: string;
+  class?: string;
+}
+
+const { template, url, class: className } = Astro.props;
+---
+
+<a class={className} href={shareHref(template, url)} rel="noopener" target="_blank" data-share-template={template} data-share-url={url}>
+  <slot>Tuitéalo</slot>
+</a>

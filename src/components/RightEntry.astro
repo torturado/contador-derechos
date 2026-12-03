@@ -1,7 +1,9 @@
 ---
-import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
+import ShareLink from './ShareLink.astro';
+import RightDetails from './RightDetails.astro';
 import { formatDay } from '../lib/format.ts';
-import { LOSS_VERDICTS, STATUS_BACKGROUND, STATUS_LABEL, VERDICT_LABEL, watch } from '../lib/status.ts';
+import { lawCitations, rightAnswer, rightPath } from '../lib/right-answer.ts';
+import { STATUS_BACKGROUND, STATUS_LABEL, watch } from '../lib/status.ts';
 import type { TrackedRight } from '../lib/status.ts';
 
 interface Props {
@@ -9,27 +11,10 @@ interface Props {
 }
 
 const { right } = Astro.props;
-const lawCitations = right.lawsWatched.map((law) => `${law.rank} ${law.number}`).join(' y ');
-const KIND_LABEL = { partido: 'Partido', ong: 'ONG', medio: 'Medio' } as const;
-
-// «¿Todavía puedo…?» answers from the status, so it never says yes while a change awaits review.
-// Findings are newest first, so the first loss is the latest.
-const loss = right.findings.find((finding) => finding.review && LOSS_VERDICTS.has(finding.review.verdict));
+const { answer, loss, shareTemplate } = rightAnswer(right);
+const citations = lawCitations(right);
 const checkedOn = formatDay(watch.checkedAt.slice(0, 10));
-const pageUrl = `${Astro.site?.origin ?? ''}/#${right.id}`;
-// {dias} is replaced in the browser with the days since the election, so a cached page stays right.
-const shareTemplate =
-  right.status === 'perdido' && loss
-    ? `Día {dias} desde el 29-N: ya no puedo ${right.stillCan}. Lo quitó el BOE del ${formatDay(loss.date)} (${loss.id}).`
-    : right.status === 'pendiente'
-      ? undefined
-      : `Día {dias} desde el 29-N y sigo pudiendo ${right.stillCan}. Comprobado en el BOE: ${lawCitations}, en vigor.`;
-const shareHref =
-  shareTemplate &&
-  `https://x.com/intent/post?${new URLSearchParams({
-    text: shareTemplate.replace('{dias}', String(daysBetween(ELECTION_DATE, madridToday()))),
-    url: pageUrl,
-  }).toString()}`;
+const pageUrl = new URL(rightPath(right), Astro.site).href;
 ---
 
 <details id={right.id} class="group scroll-mt-6 border-b border-line">
@@ -46,7 +31,7 @@ const shareHref =
     >
     <span>
       <span class="block text-lg font-semibold leading-snug">{right.title}</span>
-      <span class="block text-sm text-muted">{lawCitations}</span>
+      <span class="block text-sm text-muted">{citations}</span>
     </span>
     <span class="col-start-2 flex items-center gap-2 text-sm font-medium sm:col-start-3 sm:justify-end">
       <span class={`size-2.5 shrink-0 rounded-[2px] ${STATUS_BACKGROUND[right.status]}`}></span>
@@ -59,120 +44,30 @@ const shareHref =
       <p class="max-w-[60ch]">
         <span class="font-semibold">¿Todavía puedo {right.stillCan}?</span>{' '}
         {
-          right.status === 'perdido' && loss ? (
+          answer === 'No.' && loss ? (
             <>
               <span class="font-semibold text-perdido">No.</span> Lo quitó el BOE del {formatDay(loss.date)}:{' '}
-              <a href={loss.url} rel="noopener" target="_blank">{loss.id}</a>.
+              <a class="boe-id" href={loss.url} rel="noopener" target="_blank">{loss.id}</a>.
             </>
-          ) : right.status === 'pendiente' ? (
+          ) : answer === 'Por confirmar.' ? (
             <>
               <span class="font-semibold text-pendiente-text">Por confirmar.</span> El BOE ha cambiado su ley y aún no hemos
               revisado si lo recorta.
             </>
           ) : (
             <>
-              <span class="font-semibold">Sí.</span> {lawCitations} en vigor, comprobado el {checkedOn}.
+              <span class="font-semibold">Sí.</span> {citations} en vigor, comprobado el {checkedOn}.
             </>
           )
         }
       </p>
-      {
-        shareTemplate && (
-          <a
-            class="shrink-0 text-sm font-semibold"
-            href={shareHref}
-            rel="noopener"
-            target="_blank"
-            data-share-template={shareTemplate}
-            data-share-url={pageUrl}
-          >
-            Tuitéalo
-          </a>
-        )
-      }
+      {shareTemplate && <ShareLink class="shrink-0 text-sm font-semibold" template={shareTemplate} url={pageUrl} />}
     </section>
 
-    <section class="sm:col-span-2">
-      <h3 class="mb-1 text-sm font-semibold text-muted">Qué garantiza hoy</h3>
-      <p class="max-w-[68ch]">{right.today}</p>
-    </section>
+    <RightDetails right={right} />
 
-    <section>
-      <h3 class="mb-2 text-sm font-semibold text-muted">Quién avisa de que se perderá</h3>
-      <ul class="space-y-3">
-        {
-          right.warnings.map((warning) => (
-            <li>
-              <p>
-                <a href={warning.url} rel="noopener" target="_blank">
-                  {warning.by}
-                </a>
-                <span class="text-sm text-muted">
-                  {' '}
-                  ({KIND_LABEL[warning.kind]}, {formatDay(warning.date)})
-                </span>
-              </p>
-              <p>{warning.claim}</p>
-              {warning.quote && <blockquote class="mt-1 border-l-2 border-line pl-3 italic text-muted">«{warning.quote}»</blockquote>}
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <section>
-      <h3 class="mb-2 text-sm font-semibold text-muted">Qué proponen PP y Vox</h3>
-      <p>{right.stageNote}</p>
-      {
-        right.stageSources.length > 0 && (
-          <ul class="mt-2 space-y-1 text-sm">
-            {right.stageSources.map((source) => (
-              <li>
-                <a href={source.url} rel="noopener" target="_blank">
-                  {source.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-    </section>
-
-    <section class="sm:col-span-2">
-      <h3 class="mb-2 text-sm font-semibold text-muted">En el BOE desde el 29 de noviembre</h3>
-      {
-        right.findings.length === 0 ? (
-          <p>
-            Sin cambios en{' '}
-            {right.lawsWatched.map((law, index) => (
-              <>
-                {index > 0 && ' ni en '}
-                <a href={law.url} rel="noopener" target="_blank">
-                  {law.rank} {law.number}
-                </a>
-              </>
-            ))}
-            .
-          </p>
-        ) : (
-          <ul class="space-y-3">
-            {right.findings.map((finding) => (
-              <li class="grid gap-x-4 sm:grid-cols-[7rem_1fr]">
-                <span class="text-sm text-muted">{formatDay(finding.date)}</span>
-                <span>
-                  <a href={finding.url} rel="noopener" target="_blank">
-                    {finding.id}
-                  </a>
-                  <span class="block first-letter:uppercase">{finding.text}</span>
-                  <span class={`mt-1 block text-sm font-semibold ${finding.review ? '' : 'text-pendiente-text'}`}>
-                    {finding.review ? `${VERDICT_LABEL[finding.review.verdict]}. ${finding.review.note}` : 'Pendiente de revisar'}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )
-      }
-    </section>
+    <p class="sm:col-span-2">
+      <a href={rightPath(right)} class="font-semibold">Certificado de vigencia y seguimiento del envío</a>
+    </p>
   </div>
 </details>

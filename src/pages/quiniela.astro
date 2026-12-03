@@ -1,0 +1,273 @@
+---
+// «Quiniela del BOE»: the reader bets whether, by a day of their choice, they will still be able to
+// exercise a right. The ticket is the address (?derecho=…&apuesta=…&dia=…&hecha=…), so it can be
+// shared and, once the day comes, the same link shows the result from the BOE data.
+import Layout from '../layouts/Layout.astro';
+import { formatDay } from '../lib/format.ts';
+import { LEGISLATURE_END } from '../lib/pace.ts';
+import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
+---
+
+<Layout
+  title="Quiniela del BOE"
+  description="Apuesta si todavía podrás ejercer un derecho en la fecha que elijas. La papeleta es un enlace y el BOE decide quién acierta."
+>
+  <main class="mx-auto max-w-[60rem] px-4 pb-16 sm:px-8">
+    <header class="pt-14 pb-10 sm:pt-20">
+      <h1 class="text-2xl font-semibold sm:text-[2rem]">Quiniela del BOE</h1>
+      <p class="mt-4 max-w-[58ch] text-lg">
+        Elige un derecho y un día, y apuesta si ese día todavía podrás ejercerlo. La papeleta es un enlace: compártelo y,
+        cuando llegue el día, el mismo enlace dirá quién acertó según el BOE.
+      </p>
+    </header>
+
+    <section aria-labelledby="papeleta" class="mb-12 scroll-mt-6 border-2 border-ink p-5 sm:p-7" data-ticket hidden>
+      <h2 id="papeleta" class="text-sm font-semibold text-muted">Papeleta</h2>
+      <p class="mt-2 text-xl font-semibold sm:text-2xl" data-ticket-bet></p>
+      <p class="mt-2 text-sm text-muted" data-ticket-made></p>
+      <h3 class="mt-8 text-sm font-semibold text-muted">Acta</h3>
+      <p class="verdict mt-1" data-ticket-result></p>
+      <p class="mt-4 max-w-[58ch]" data-ticket-detail></p>
+      <p class="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-semibold">
+        <a href="https://x.com/intent/post" rel="noopener" target="_blank" data-ticket-share>Tuitéalo</a>
+        <button type="button" class="font-semibold text-link underline decoration-1 underline-offset-[0.18em] hover:decoration-2" data-ticket-copy>
+          Copiar el enlace
+        </button>
+      </p>
+    </section>
+    <p class="mb-12 text-pendiente-text" data-ticket-invalid hidden></p>
+
+    <h2 class="mb-6 text-xl font-semibold">Rellena tu papeleta</h2>
+    <form data-quiniela data-last-day-read={scannedThrough ?? ''} data-legislature-end={LEGISLATURE_END} class="grid max-w-[36rem] gap-6">
+      <label class="grid gap-1.5">
+        <span class="font-semibold">Derecho</span>
+        <select name="derecho" required class="w-full rounded-[3px] border-2 border-ink bg-paper px-3 py-2 text-base">
+          {
+            trackedRights.map((right) => {
+              const loss = firstLoss(right);
+              return (
+                <option
+                  value={right.id}
+                  disabled={loss !== undefined}
+                  data-still-can={right.stillCan}
+                  data-loss-date={loss?.date}
+                  data-pending-dates={right.findings
+                    .filter((finding) => !finding.review)
+                    .map((finding) => finding.date)
+                    .join(' ')}
+                >
+                  {right.title}
+                  {loss && ` (perdido el ${formatDay(loss.date)})`}
+                </option>
+              );
+            })
+          }
+        </select>
+      </label>
+      <label class="grid gap-1.5">
+        <span class="font-semibold">Día</span>
+        <input name="dia" type="date" required max={LEGISLATURE_END} class="w-full rounded-[3px] border-2 border-ink bg-paper px-3 py-2 text-base" />
+        <span class="text-sm text-muted">Como muy tarde, el último día de la legislatura: {formatDay(LEGISLATURE_END)}.</span>
+      </label>
+      <fieldset class="grid gap-2">
+        <legend class="mb-1.5 font-semibold">Ese día…</legend>
+        <label class="flex cursor-pointer items-center gap-3">
+          <input type="radio" name="apuesta" value="si" required class="size-4 accent-[var(--ink)]" />
+          ya no podré ejercerlo
+        </label>
+        <label class="flex cursor-pointer items-center gap-3">
+          <input type="radio" name="apuesta" value="no" class="size-4 accent-[var(--ink)]" />
+          todavía podré ejercerlo
+        </label>
+      </fieldset>
+      <p class="text-sm text-pendiente-text" data-form-error hidden></p>
+      <button type="submit" class="justify-self-start rounded-[3px] bg-ink px-5 py-2.5 font-semibold text-paper hover:opacity-90">
+        Rellenar la papeleta
+      </button>
+    </form>
+
+
+    <p class="mt-12 max-w-[62ch] text-sm text-muted">
+      Cuenta como recortado si el BOE publica antes de ese día una norma que, según nuestra revisión, suprime o recorta el
+      derecho. La fecha en que se rellenó la papeleta va en el propio enlace y nadie la comprueba: vale como pronóstico, no
+      como prueba.
+    </p>
+  </main>
+
+  <script>
+    import { ELECTION_DATE, addDays, daysBetween, madridToday } from '../lib/days.ts';
+    import { formatDay, untilLabel } from '../lib/format.ts';
+    import { isIsoDate, resolveBet } from '../lib/quiniela.ts';
+    import type { Bet, BetOutcome } from '../lib/quiniela.ts';
+
+    const form = document.querySelector<HTMLFormElement>('form[data-quiniela]');
+    const select = form?.querySelector<HTMLSelectElement>('select[name="derecho"]');
+    const dayInput = form?.querySelector<HTMLInputElement>('input[name="dia"]');
+    const formError = document.querySelector<HTMLElement>('[data-form-error]');
+    const ticket = document.querySelector<HTMLElement>('[data-ticket]');
+    const invalid = document.querySelector<HTMLElement>('[data-ticket-invalid]');
+    const today = madridToday();
+
+    function text(selector: string, value: string): void {
+      const element = document.querySelector<HTMLElement>(selector);
+      if (element) {
+        element.textContent = value;
+      }
+    }
+
+    function optionFor(rightId: string): HTMLOptionElement | undefined {
+      return [...(select?.options ?? [])].find((option) => option.value === rightId);
+    }
+
+    interface TicketVerdict {
+      result: string;
+      detail: string;
+      tone?: 'perdido' | 'pendiente';
+    }
+
+    function verdict(outcome: BetOutcome, bet: Bet): TicketVerdict {
+      const by = formatDay(bet.by);
+      switch (outcome.kind) {
+        case 'nula': {
+          return { result: 'Nula.', detail: `El derecho ya se había perdido el ${formatDay(outcome.lossDate)}, antes de rellenar la papeleta.` };
+        }
+        case 'recortado': {
+          return {
+            result: outcome.won ? 'Acierta.' : 'Falla.',
+            detail: `El BOE lo recortó el ${formatDay(outcome.lossDate)}, antes del ${by}.`,
+            tone: 'perdido',
+          };
+        }
+        case 'en_pie': {
+          return {
+            result: outcome.won ? 'Acierta.' : 'Falla.',
+            detail: `Hemos leído cada diario del BOE hasta el ${formatDay(addDays(bet.by, -1))} y ninguna norma lo recorta.`,
+          };
+        }
+        case 'por_revisar': {
+          return { result: 'Por confirmar.', detail: `El BOE publicó antes del ${by} un cambio en su ley que aún no hemos revisado.`, tone: 'pendiente' };
+        }
+        case 'por_comprobar': {
+          return { result: 'Por comprobar.', detail: `El día ya ha llegado, pero aún no hemos leído el BOE de todos los días hasta el ${by}.`, tone: 'pendiente' };
+        }
+        case 'en_juego': {
+          return { result: 'En juego.', detail: `${untilLabel(outcome.daysLeft)} para el ${by}.` };
+        }
+      }
+    }
+
+    function showTicket(): void {
+      if (!form || !ticket || !invalid) {
+        return;
+      }
+      const params = new URL(window.location.href).searchParams;
+      const rightId = params.get('derecho');
+      if (rightId === null) {
+        ticket.hidden = true;
+        invalid.hidden = true;
+        return;
+      }
+      const option = optionFor(rightId);
+      const cut = params.get('apuesta');
+      const by = params.get('dia') ?? '';
+      const madeOn = params.get('hecha') ?? '';
+      const lastDay = form.dataset.legislatureEnd ?? '';
+      const problem = !option
+        ? 'el derecho no está en la lista'
+        : cut !== 'si' && cut !== 'no'
+          ? 'falta la apuesta'
+          : !isIsoDate(by) || !isIsoDate(madeOn)
+            ? 'las fechas no son válidas'
+            : madeOn < ELECTION_DATE || by <= madeOn || by > lastDay
+              ? 'el día tiene que caer después de rellenarla y dentro de la legislatura'
+              : undefined;
+      if (problem || !option) {
+        ticket.hidden = true;
+        invalid.hidden = false;
+        invalid.textContent = `Esta papeleta no es válida: ${problem ?? 'faltan datos'}. Rellena una nueva arriba.`;
+        return;
+      }
+
+      const bet: Bet = { cut: cut === 'si', by, madeOn };
+      const stillCan = option.dataset.stillCan ?? '';
+      const outcome = resolveBet(
+        bet,
+        { lossDate: option.dataset.lossDate || undefined, pendingDates: (option.dataset.pendingDates ?? '').split(' ').filter(Boolean) },
+        form.dataset.lastDayRead || undefined,
+        today,
+      );
+      const { result, detail, tone } = verdict(outcome, bet);
+      const betSentence = `Apuesto a que el ${formatDay(by)} ${bet.cut ? 'ya no' : 'todavía'} podré ${stillCan}.`;
+
+      text('[data-ticket-bet]', betSentence);
+      text('[data-ticket-made]', `Rellenada el ${formatDay(madeOn)}, según la propia papeleta.`);
+      text('[data-ticket-result]', result);
+      text('[data-ticket-detail]', detail);
+      const resultElement = document.querySelector<HTMLElement>('[data-ticket-result]');
+      resultElement?.classList.toggle('text-perdido', tone === 'perdido');
+      resultElement?.classList.toggle('text-pendiente-text', tone === 'pendiente');
+
+      const share = document.querySelector<HTMLAnchorElement>('[data-ticket-share]');
+      if (share) {
+        const settled = outcome.kind === 'recortado' || outcome.kind === 'en_pie';
+        const shareText = settled
+          ? `Mi quiniela del BOE: «${betSentence}» Resultado: ${result.toLowerCase().replace('.', '')}.`
+          : `Mi quiniela del BOE, día ${daysBetween(ELECTION_DATE, today)} desde el 29-N: «${betSentence}»`;
+        share.href = `https://x.com/intent/post?${new URLSearchParams({ text: shareText, url: window.location.href }).toString()}`;
+      }
+      const copy = document.querySelector<HTMLButtonElement>('[data-ticket-copy]');
+      if (copy) {
+        copy.textContent = 'Copiar el enlace';
+      }
+      invalid.hidden = true;
+      ticket.hidden = false;
+    }
+
+    if (form && select && dayInput && formError) {
+      dayInput.min = addDays(today, 1);
+      // A default far enough ahead to be a real bet, computed when the page opens.
+      dayInput.value = [addDays(today, 100), form.dataset.legislatureEnd ?? ''].toSorted()[0] ?? '';
+      const params = new URL(window.location.href).searchParams;
+      const fromTicket = optionFor(params.get('derecho') ?? '');
+      if (fromTicket && !fromTicket.disabled) {
+        select.value = fromTicket.value;
+      }
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const choice = new FormData(form);
+        const by = String(choice.get('dia') ?? '');
+        if (!isIsoDate(by) || by <= today) {
+          formError.hidden = false;
+          formError.textContent = 'Elige un día a partir de mañana.';
+          dayInput.focus();
+          return;
+        }
+        formError.hidden = true;
+        const url = new URL(window.location.href);
+        url.search = new URLSearchParams({
+          derecho: String(choice.get('derecho') ?? ''),
+          apuesta: String(choice.get('apuesta') ?? ''),
+          dia: by,
+          hecha: today,
+        }).toString();
+        history.pushState(null, '', url);
+        showTicket();
+        ticket?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      });
+
+      const copyButton = document.querySelector<HTMLButtonElement>('[data-ticket-copy]');
+      copyButton?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(window.location.href);
+          copyButton.textContent = 'Enlace copiado';
+        } catch {
+          copyButton.textContent = 'No se pudo copiar: copia la dirección del navegador';
+        }
+      });
+
+      window.addEventListener('popstate', showTicket);
+      showTicket();
+    }
+  </script>
+</Layout>
