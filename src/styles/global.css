@@ -531,9 +531,14 @@
   text-align: center;
 }
 
-/* An old check keeps its date but loses the registry ink. Layout.astro sets data-stale. */
+/* An old check keeps its date but loses the registry ink, and CheckedAt.astro shows its warning.
+   Layout.astro sets data-stale before the page is painted. */
 :root[data-stale] .stamp {
   color: var(--pendiente-text);
+}
+
+:root:not([data-stale]) .stale-warning {
+  display: none;
 }
 
 @keyframes stamp-strike {
