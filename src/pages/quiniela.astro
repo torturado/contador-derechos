@@ -126,7 +126,7 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
   </main>
 
   <script>
-    import { track } from '../lib/analytics.ts';
+    import type { AnalyticsEvent } from '../lib/analytics.ts';
     import { ELECTION_DATE, addDays, daysBetween, madridToday } from '../lib/days.ts';
     import { formatDay, untilLabel } from '../lib/format.ts';
     import { isIsoDate, resolveBet } from '../lib/quiniela.ts';
@@ -297,7 +297,10 @@ import { firstLoss, scannedThrough, trackedRights } from '../lib/status.ts';
         try {
           await navigator.clipboard.writeText(window.location.href);
           copyButton.textContent = 'Enlace copiado';
-          track({ name: 'compartir', data: { medio: 'enlace' } });
+          // Reported here and not with track(): a module shared with the page script of Layout.astro would
+          // turn that script, which travels inside every page, into two more requests.
+          const copied: AnalyticsEvent = { name: 'compartir', data: { medio: 'enlace' } };
+          window.umami?.track(copied.name, copied.data);
         } catch {
           copyButton.textContent = 'No se pudo copiar: copia la dirección del navegador';
         }

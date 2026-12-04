@@ -12,6 +12,7 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
   Si una petición falla o la respuesta no tiene la forma esperada, el script falla sin escribir nada.
 - La web cuenta un derecho como perdido solo cuando un cambio del BOE tiene el veredicto `suprime` o `recorta`. Un cambio sin veredicto deja el derecho en «Cambio por revisar» y la respuesta en «Por confirmar».
 - `src/data/milestones.ts` guarda las fechas de la legislatura (Cortes, investidura, toma de posesión) que muestra el calendario de la portada. Las fechas de la investidura y de la toma de posesión se ponen a mano, con su fuente, cuando se conocen; los 100 días se calculan solos.
+- Una página se sirve durante un día o más después de compilarse, así que el navegador recalcula lo que depende de la fecha. Un script en línea al principio de `Layout.astro` corrige antes de pintar los contadores de días y la fecha de la cabecera, y marca la comprobación antigua. El cartel de días sin perder derechos y el ritmo de la motosierra se recalculan después, con el script de la portada.
 - `src/data/blacklist.ts` asocia los perfiles de «¿Estás en la lista negra?» con los derechos que les afectan. Un perfil que nombra un derecho que no existe hace fallar la compilación.
 
 ## Páginas
@@ -25,6 +26,7 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
 
 - `src/styles/global.css` tiene la paleta (tinta sobre papel, el violeta del sello de registro y el rojo solo para un derecho perdido), en claro y en oscuro, y los estilos de las piezas que se repiten: la respuesta a todo el ancho, el sello con la fecha de la comprobación, el cartel de días sin perder derechos, las casillas que se marcan con una cruz y la papeleta de la quiniela. `src/lib/share-card.ts` repite los colores del modo claro para las tarjetas PNG.
 - La tipografía es Archivo, con su eje de anchura, servida desde la propia web (`@fontsource-variable/archivo`): ancha para respuestas y cifras, normal para leer y estrecha para fechas y rótulos. Lo único que la web pide a otro servidor es el script de Umami (ver «Buscadores y visitas»).
+- Hasta que Archivo llega se ve una fuente del sistema (Arial, o Roboto en Android) escalada a las medidas de Archivo, para que el texto no cambie de sitio cuando la sustituye. Al principio de `global.css` hay una regla `@font-face` por cada combinación de ancho y peso que usa la web; una combinación nueva usa la más cercana hasta que se mida la suya, como explica el comentario. La respuesta y las cifras del cartel, en el corte ancho, no se escalan: su caja tiene el tamaño fijado.
 - `src/components/Section.astro` da a cada sección su título en una columna lateral, y `src/components/StageMeter.astro` dibuja en cuatro casillas hasta dónde ha llegado un derecho.
 - La hoja de estilos va dentro de cada página (`inlineStylesheets` en `astro.config.mjs`), para que la primera visita no espere a otra petición.
 

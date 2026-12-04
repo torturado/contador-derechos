@@ -8,6 +8,7 @@ import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 import { formatLongDay } from '../lib/format.ts';
 import { SITE_NAME, serializeStructuredData, structuredData } from '../lib/seo.ts';
 import type { PageMeta } from '../lib/seo.ts';
+import { watch } from '../lib/status.ts';
 import '../styles/global.css';
 
 interface Props {
@@ -83,7 +84,58 @@ const sections = [
       data-domains={site.hostname}
       data-exclude-search="true"></script>
   </head>
-  <body class="min-h-dvh bg-paper text-ink antialiased">
+  <body class="min-h-dvh bg-paper text-ink antialiased" data-built-on={today} data-checked-at={watch.checkedAt}>
+    {
+      /* A built page is served for a day or more, and only the reader's browser knows today's date. This
+         script runs before anything is painted. It marks an old check (:root[data-stale] in global.css)
+         and, on a page built on an earlier day, corrects every day count and the masthead date as the
+         parser adds them, so no text changes after it has been shown. The page script loads too late for
+         that, so this repeats madridToday, daysBetween, formatLongDay and untilLabel from src/lib/. */
+    }
+    <script is:inline>
+      {
+        const DAY_MS = 86_400_000;
+        const MADRID = { timeZone: 'Europe/Madrid' };
+        const { builtOn, checkedAt } = document.body.dataset;
+        const today = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', ...MADRID }).format(new Date());
+        if (Date.now() - Date.parse(checkedAt) > 2 * DAY_MS) {
+          document.documentElement.dataset.stale = '';
+        }
+        if (today !== builtOn) {
+          const longDay = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...MADRID });
+          const daysBetween = (from, to) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
+          const textFor = ({ daysSince, daysUntil }) => {
+            if (daysSince) {
+              return String(daysBetween(daysSince, today));
+            }
+            if (daysUntil) {
+              const days = daysBetween(today, daysUntil);
+              return days === 0 ? 'Es hoy' : days === 1 ? 'Falta 1 día' : `Faltan ${days} días`;
+            }
+            return longDay.format(new Date(`${today}T12:00:00Z`));
+          };
+          const correct = () => {
+            for (const element of document.querySelectorAll('[data-days-since], [data-days-until], [data-today]')) {
+              const text = textFor(element.dataset);
+              if (element.textContent !== text) {
+                element.textContent = text;
+              }
+            }
+          };
+          // Runs each time the parser adds nodes, also when it adds the rest of a text it had split.
+          const parsed = new MutationObserver(correct);
+          parsed.observe(document.body, { childList: true, subtree: true });
+          document.addEventListener(
+            'DOMContentLoaded',
+            () => {
+              correct();
+              parsed.disconnect();
+            },
+            { once: true },
+          );
+        }
+      }
+    </script>
     <header class="page pt-4 sm:pt-6">
       <div class="flex flex-wrap items-baseline justify-between gap-x-8 border-b-[3px] border-ink pb-1 sm:pb-2">
         <a
@@ -112,7 +164,7 @@ const sections = [
         </nav>
       </div>
       <p class="condensed flex flex-wrap justify-between gap-x-6 border-b border-ink py-1.5 text-sm text-muted">
-        <span>Día <span data-days-since={ELECTION_DATE}>{daysBetween(ELECTION_DATE, today)}</span> desde las elecciones del 29-N</span>
+        <span>Día <span data-days-since={ELECTION_DATE} data-days-since-election>{daysBetween(ELECTION_DATE, today)}</span> desde las elecciones del 29-N</span>
         <span class="first-letter:uppercase" data-today>{formatLongDay(today)}</span>
       </p>
     </header>
@@ -140,42 +192,13 @@ const sections = [
 
     <script>
       import { linkEvent, track } from '../lib/analytics.ts';
-      import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
-      import { formatLongDay, untilLabel } from '../lib/format.ts';
 
-      // Day counts depend on today's date, and a built page is served for a day or more.
-      const today = madridToday();
-      for (const element of document.querySelectorAll<HTMLElement>('[data-days-since]')) {
-        const since = element.dataset.daysSince;
-        if (since) {
-          element.textContent = String(daysBetween(since, today));
-        }
-      }
-      for (const element of document.querySelectorAll<HTMLElement>('[data-days-until]')) {
-        const until = element.dataset.daysUntil;
-        if (until) {
-          element.textContent = untilLabel(daysBetween(today, until));
-        }
-      }
-      for (const element of document.querySelectorAll<HTMLElement>('[data-today]')) {
-        element.textContent = formatLongDay(today);
-      }
-
-      const daysSinceElection = String(daysBetween(ELECTION_DATE, today));
+      // The share text carries today's day count. The masthead shows it, already corrected for a page
+      // built on an earlier day by the script at the top of the body.
+      const daysSinceElection = document.querySelector('[data-days-since-election]')?.textContent ?? '';
       for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-share-template]')) {
         const text = (link.dataset.shareTemplate ?? '').replace('{dias}', daysSinceElection);
         link.href = `https://x.com/intent/post?${new URLSearchParams({ text, url: link.dataset.shareUrl ?? '' }).toString()}`;
-      }
-
-      // The page is static, so its age is only known in the reader's browser. An old check shows its
-      // warning and turns the stamp amber (:root[data-stale] in global.css).
-      const STALE_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
-      const checkedAt = document.querySelector<HTMLTimeElement>('[data-checked-at]');
-      if (checkedAt && Date.now() - Date.parse(checkedAt.dateTime) > STALE_AFTER_MS) {
-        document.documentElement.dataset.stale = '';
-        for (const warning of document.querySelectorAll<HTMLElement>('[data-stale-warning]')) {
-          warning.hidden = false;
-        }
       }
 
       // Links that count as an event, wherever they are on the page and whenever they were added to it

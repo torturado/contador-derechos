@@ -2,11 +2,314 @@
 /* Archivo with its width axis, served from this site. Layout.astro preloads the Latin file. */
 @import "@fontsource-variable/archivo/wdth.css";
 
-/* Shown for an instant if the font is late. The overrides are Archivo's own vertical metrics
-   (ascender 878, descender 210 on 1000 units), so lines keep their height when it arrives. */
+/* Shown until Archivo arrives, sized so that as little as possible moves when it does. Each cut of
+   Archivo the site sets (a width and a weight) has its own face of a local font, scaled by
+   size-adjust to the width that cut has in Archivo:
+   - a face alone is scaled to the site's own text in that cut. Three are fitted to the fixed text
+     that sets the width of a right-aligned box instead: the medium one to the masthead links, and
+     the two at 112% to the masthead title and to the first line of the stamp;
+   - where a cut carries numbers or sizes blocks in `ch` (the width of «0» in the font that is
+     showing) and the local font's digits and letters need different scales, the cut has two faces.
+     The first holds every character and makes a digit exactly as wide as Archivo's. The second,
+     with a unicode-range, holds everything but the space and the digits, and is scaled to the text.
+   The scales are Archivo's width over the local font's, measured in the browser. The overrides are
+   Archivo's vertical metrics (ascender 878, descender 210 on 1000 units) divided by size-adjust,
+   because the browser scales them with the face. A width or weight without a face takes the
+   nearest one; measure it to give it its own. Every page carries these rules, so keep them few.
+
+   The expanded cut is the exception. No local font is that wide, and one scaled to its width would
+   stand a third taller than Archivo, so its face keeps its own size. What is set in that cut on a
+   first screen has a box of fixed size instead (.answer and .streak-digit below).
+
+   «Archivo Fallback» is Arial, on Windows, macOS and iOS; Liberation Sans, Helvetica and Arimo have
+   its widths. «Archivo Fallback Roboto» is for Android, which has no Arial. Its Roboto is a single
+   variable file, and the browser gives it the weight and the width of the text it sets, so each of
+   these faces is measured against Roboto at the weight and width of its cut. */
 @font-face {
   font-family: "Archivo Fallback";
-  src: local("Arial"), local("Liberation Sans"), local("Helvetica");
+  font-stretch: 62% 90%;
+  font-weight: 100 549;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Arimo");
+  size-adjust: 86.8%;
+  ascent-override: 101.2%;
+  descent-override: 24.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 62% 90%;
+  font-weight: 100 549;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Arimo");
+  size-adjust: 80.5%;
+  ascent-override: 109.1%;
+  descent-override: 26.1%;
+  line-gap-override: 0%;
+  unicode-range: U+21-2F, U+3A-10FFFF;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 62% 90%;
+  font-weight: 550 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 79.9%;
+  ascent-override: 109.9%;
+  descent-override: 26.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 100 449;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Arimo");
+  size-adjust: 102.1%;
+  ascent-override: 86%;
+  descent-override: 20.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 100 449;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Arimo");
+  size-adjust: 97.4%;
+  ascent-override: 90.1%;
+  descent-override: 21.6%;
+  line-gap-override: 0%;
+  unicode-range: U+21-2F, U+3A-10FFFF;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 450 549;
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica"), local("Arimo");
+  size-adjust: 101.6%;
+  ascent-override: 86.4%;
+  descent-override: 20.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 550 649;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 104.1%;
+  ascent-override: 84.3%;
+  descent-override: 20.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 550 649;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 94.4%;
+  ascent-override: 93%;
+  descent-override: 22.2%;
+  line-gap-override: 0%;
+  unicode-range: U+21-2F, U+3A-10FFFF;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 650 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 107.5%;
+  ascent-override: 81.7%;
+  descent-override: 19.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 91% 104%;
+  font-weight: 650 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 97.1%;
+  ascent-override: 90.4%;
+  descent-override: 21.6%;
+  line-gap-override: 0%;
+  unicode-range: U+21-2F, U+3A-10FFFF;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 105% 110%;
+  font-weight: 100 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 107.8%;
+  ascent-override: 81.4%;
+  descent-override: 19.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 111% 118%;
+  font-weight: 100 749;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 111.2%;
+  ascent-override: 79%;
+  descent-override: 18.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 111% 118%;
+  font-weight: 750 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  size-adjust: 115.1%;
+  ascent-override: 76.3%;
+  descent-override: 18.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  font-stretch: 119% 125%;
+  font-weight: 100 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Helvetica Bold"), local("Arimo Bold");
+  ascent-override: 87.8%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 62% 90%;
+  font-weight: 100 549;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 95.2%;
+  ascent-override: 92.2%;
+  descent-override: 22.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 62% 90%;
+  font-weight: 100 549;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 89.7%;
+  ascent-override: 97.9%;
+  descent-override: 23.4%;
+  line-gap-override: 0%;
+  unicode-range: U+21-2F, U+3A-10FFFF;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 62% 90%;
+  font-weight: 550 900;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 94.1%;
+  ascent-override: 93.3%;
+  descent-override: 22.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 91% 104%;
+  font-weight: 100 449;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 101.1%;
+  ascent-override: 86.8%;
+  descent-override: 20.8%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 91% 104%;
+  font-weight: 100 449;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 98.8%;
+  ascent-override: 88.9%;
+  descent-override: 21.3%;
+  line-gap-override: 0%;
+  unicode-range: U+21-2F, U+3A-10FFFF;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 91% 104%;
+  font-weight: 450 549;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 102%;
+  ascent-override: 86.1%;
+  descent-override: 20.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 91% 104%;
+  font-weight: 550 649;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 102.1%;
+  ascent-override: 86%;
+  descent-override: 20.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 91% 104%;
+  font-weight: 650 900;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 104.7%;
+  ascent-override: 83.9%;
+  descent-override: 20.1%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 105% 110%;
+  font-weight: 100 900;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 114.5%;
+  ascent-override: 76.7%;
+  descent-override: 18.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 111% 118%;
+  font-weight: 100 749;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 119.3%;
+  ascent-override: 73.6%;
+  descent-override: 17.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 111% 118%;
+  font-weight: 750 900;
+  src: local("Roboto"), local("Roboto-Regular");
+  size-adjust: 127%;
+  ascent-override: 69.1%;
+  descent-override: 16.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback Roboto";
+  font-stretch: 119% 125%;
+  font-weight: 100 900;
+  src: local("Roboto"), local("Roboto-Regular");
   ascent-override: 87.8%;
   descent-override: 21%;
   line-gap-override: 0%;
@@ -64,7 +367,7 @@
 }
 
 @theme {
-  --font-sans: "Archivo Variable", "Archivo Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Archivo Variable", "Archivo Fallback", "Archivo Fallback Roboto", ui-sans-serif, system-ui, sans-serif;
   --color-paper: var(--paper);
   --color-panel: var(--panel);
   --color-ink: var(--ink);
@@ -156,7 +459,11 @@
 }
 
 /* The answer is the one loud element on the page. It fills the width of its container: --fit is the
-   font size, in hundredths of that width, at which each answer spans it. */
+   font size, in hundredths of that width, at which each answer spans it. --advance is the width of
+   the answer in em, measured in Archivo with the letter-spacing below and rounded down. It is the
+   least the box can measure, so while a narrower fallback font is showing the box is already as wide
+   as it will be, and what sits beside the answer on a right's page does not move when Archivo
+   arrives. Measure it again if the text, the cut or the letter-spacing changes. */
 .answer-box {
   container-type: inline-size;
 }
@@ -168,21 +475,29 @@
   letter-spacing: -0.03em;
   white-space: nowrap;
   font-size: min(calc(var(--fit) * 1cqi), 17rem);
+  min-width: calc(var(--advance) * 1em);
   /* The expanded cut starts each line a little inside its box; pull it back to the margin. */
   margin-left: -0.045em;
 }
 
 .answer[data-answer="Todavía no."] {
   --fit: 14.8;
+  --advance: 6.7259;
 }
 
 .answer[data-answer="Por confirmar."] {
   --fit: 12.1;
+  --advance: 8.2318;
 }
 
-.answer[data-answer="Sí."],
+.answer[data-answer="Sí."] {
+  --fit: 44;
+  --advance: 1.4409;
+}
+
 .answer[data-answer="No."] {
   --fit: 44;
+  --advance: 2.0279;
 }
 
 /* Registry stamp with the date of the last check. One stamp per page, struck once on load. */
@@ -216,9 +531,14 @@
   text-align: center;
 }
 
-/* An old check keeps its date but loses the registry ink. Layout.astro sets data-stale. */
+/* An old check keeps its date but loses the registry ink, and CheckedAt.astro shows its warning.
+   Layout.astro sets data-stale before the page is painted. */
 :root[data-stale] .stamp {
   color: var(--pendiente-text);
+}
+
+:root:not([data-stale]) .stale-warning {
+  display: none;
 }
 
 @keyframes stamp-strike {
@@ -240,13 +560,16 @@
   }
 }
 
-/* «Días sin perder ningún derecho»: a workplace safety board, with one hanging card per digit. */
+/* «Días sin perder ningún derecho»: a workplace safety board, with one hanging card per digit. A card
+   is 1.15em wide and a digit of this cut 0.782em, which leaves 0.184em on each side. The left side is
+   padding, and the digit is not centred, so that it starts in the same place in the fallback font,
+   whose digits are narrower. */
 .streak-digit {
   position: relative;
   display: grid;
-  place-items: center;
-  min-width: 1.15em;
-  padding: 0.3em 0.12em 0.14em;
+  align-items: center;
+  width: 1.15em;
+  padding: 0.3em 0 0.14em 0.184em;
   border-radius: 0.07em;
   background: var(--paper);
   color: var(--ink);
