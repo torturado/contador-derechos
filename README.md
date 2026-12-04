@@ -12,7 +12,7 @@ Web estática que responde a una pregunta: ¿han quitado PP y Vox alguno de los 
   Si una petición falla o la respuesta no tiene la forma esperada, el script falla sin escribir nada.
 - La web cuenta un derecho como perdido solo cuando un cambio del BOE tiene el veredicto `suprime` o `recorta`. Un cambio sin veredicto deja el derecho en «Cambio por revisar» y la respuesta en «Por confirmar».
 - `src/data/milestones.ts` guarda las fechas de la legislatura (Cortes, investidura, toma de posesión) que muestra el calendario de la portada. Las fechas de la investidura y de la toma de posesión se ponen a mano, con su fuente, cuando se conocen; los 100 días se calculan solos.
-- Una página se sirve durante un día o más después de compilarse, así que el navegador recalcula lo que depende de la fecha. Un script en línea al principio de `Layout.astro` corrige antes de pintar los contadores de días y la fecha de la cabecera, y marca la comprobación antigua; otro en `index.astro` abre la fila de un derecho al llegar con su enlace (`/#aborto`). El cartel de días sin perder derechos y el ritmo de la motosierra se recalculan después, con el script de la portada.
+- Una página se sirve durante un día o más después de compilarse, así que el navegador recalcula lo que depende de la fecha. Un script en línea al principio de `Layout.astro` corrige antes de pintar los contadores de días y la fecha de la cabecera, y marca la comprobación antigua. El cartel de días sin perder derechos y el ritmo de la motosierra se recalculan después, con el script de la portada.
 - `src/data/blacklist.ts` asocia los perfiles de «¿Estás en la lista negra?» con los derechos que les afectan. Un perfil que nombra un derecho que no existe hace fallar la compilación.
 
 ## Páginas
