@@ -49,6 +49,8 @@ const sections = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
+    <!-- Lets search show the 1200×630 cards at full size, which Discover requires. -->
+    <meta name="robots" content="max-image-preview:large" />
     <link rel="canonical" href={canonical} />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content="website" />
@@ -115,6 +117,26 @@ const sections = [
       </p>
     </header>
     <slot />
+    <footer class="page">
+      <div class="border-t border-ink py-8 text-sm text-muted">
+        <p class="max-w-[72ch]">
+          Un derecho cuenta como perdido solo cuando el BOE publica la norma que lo suprime o lo recorta: así lo explicamos
+          en <a href="/#metodo">cómo contamos</a>.
+        </p>
+        <p class="mt-3 max-w-[72ch]">
+          Fuentes: <a href="https://www.boe.es/datosabiertos/" rel="noopener" target="_blank">datos abiertos del BOE</a>,
+          el <a
+            href="https://www.es.amnesty.org/fileadmin/user_upload/Manga_29N26_los_programas_frente_a_los_derechos_humanos.pdf"
+            rel="noopener"
+            target="_blank">análisis de los programas de Amnistía Internacional</a
+          > y las declaraciones enlazadas en cada derecho. Los resúmenes son nuestros; las citas entre comillas son literales.
+        </p>
+        <p class="mt-3 max-w-[72ch]">
+          Contamos las visitas con Umami, alojado en nuestro servidor y sin cookies. Las direcciones se guardan sin lo que
+          hayas marcado en la lista negra ni lo que hayas apostado en la quiniela.
+        </p>
+      </div>
+    </footer>
 
     <script>
       import { linkEvent, track } from '../lib/analytics.ts';
@@ -155,18 +177,6 @@ const sections = [
           warning.hidden = false;
         }
       }
-
-      // A link to a right in a list (#aborto) lands on a closed row; open it.
-      function openTarget(): void {
-        // Row ids are plain ASCII, so the hash needs no decoding.
-        const id = window.location.hash.slice(1);
-        const row = id ? document.querySelector<HTMLDetailsElement>(`details#${CSS.escape(id)}`) : null;
-        if (row) {
-          row.open = true;
-        }
-      }
-      window.addEventListener('hashchange', openTarget);
-      openTarget();
 
       // Links that count as an event, wherever they are on the page and whenever they were added to it
       // (see analytics.ts). A middle click opens a link too, and arrives as «auxclick».

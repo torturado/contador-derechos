@@ -10,6 +10,7 @@ import { amnestySetbacks, notTracked } from '../data/rights.ts';
 import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 import { formatDay, plural, untilLabel } from '../lib/format.ts';
 import { chainsawPace } from '../lib/pace.ts';
+import { rightPath } from '../lib/right-answer.ts';
 import { SITE_NAME } from '../lib/seo.ts';
 import {
   LOSS_VERDICTS,
@@ -228,7 +229,7 @@ const prophecies = [
                   <ul class="mt-2 space-y-0.5 text-sm">
                     {change.affects.map(({ right, review }) => (
                       <li>
-                        <a href={`#${right.id}`}>{right.title}</a>:{' '}
+                        <a href={rightPath(right)}>{right.title}</a>:{' '}
                         <span
                           class:list={[
                             'font-semibold',
@@ -292,9 +293,9 @@ const prophecies = [
         Cada uno es un derecho que un partido, un sindicato, una ONG o un medio dice que PP y Vox van a quitar, atado a la ley estatal que lo
         recoge. Abre cualquiera para ver quién lo dice, qué proponen PP y Vox y qué ha pasado en el BOE.
       </p>
-      <div class="border-t border-line">
+      <ul class="border-t border-line">
         {listedRights.map((right) => <RightEntry right={right} />)}
-      </div>
+      </ul>
     </Section>
 
     <Section id="calendario" title="Calendario de la legislatura">
@@ -379,7 +380,7 @@ const prophecies = [
                     {prophecy.rights.map((right, index) => (
                       <>
                         {index > 0 && ', '}
-                        <a href={`#${right.id}`}>{right.title.charAt(0).toLowerCase() + right.title.slice(1)}</a>
+                        <a href={rightPath(right)}>{right.title.charAt(0).toLowerCase() + right.title.slice(1)}</a>
                       </>
                     ))}
                     .
@@ -453,21 +454,6 @@ const prophecies = [
         }
       </ul>
     </Section>
-
-    <footer class="border-t border-ink py-8 text-sm text-muted">
-      <p class="max-w-[72ch]">
-        Fuentes: <a href="https://www.boe.es/datosabiertos/" rel="noopener" target="_blank">datos abiertos del BOE</a>,
-        el <a
-          href="https://www.es.amnesty.org/fileadmin/user_upload/Manga_29N26_los_programas_frente_a_los_derechos_humanos.pdf"
-          rel="noopener"
-          target="_blank">análisis de los programas de Amnistía Internacional</a
-        > y las declaraciones enlazadas en cada derecho. Los resúmenes son nuestros; las citas entre comillas son literales.
-      </p>
-      <p class="mt-3 max-w-[72ch]">
-        Contamos las visitas con Umami, alojado en nuestro servidor y sin cookies. Las direcciones se guardan sin lo que
-        hayas marcado en la lista negra ni lo que hayas apostado en la quiniela.
-      </p>
-    </footer>
   </main>
 
   <script>

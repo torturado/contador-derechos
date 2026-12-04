@@ -39,8 +39,6 @@
   --shadow: rgb(26 30 58 / 0.18);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  /* Heights animate to and from `auto` where the browser supports it; elsewhere they snap. */
-  interpolate-size: allow-keywords;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -118,14 +116,12 @@
 
   a,
   button,
-  summary,
   label {
     /* No double-tap zoom on controls, so a tap acts at once. */
     touch-action: manipulation;
   }
 
-  button,
-  summary {
+  button {
     -webkit-user-select: none;
     user-select: none;
   }
@@ -134,14 +130,6 @@
     outline: 2px solid var(--link);
     outline-offset: 3px;
     border-radius: 2px;
-  }
-
-  summary {
-    list-style: none;
-  }
-
-  summary::-webkit-details-marker {
-    display: none;
   }
 }
 
@@ -279,34 +267,6 @@
   border-radius: 50%;
   background: var(--ink);
   translate: -50% 0;
-}
-
-/* Rows that open: the chevron turns and the panel grows from the row. */
-.disclosure {
-  transition: rotate 180ms var(--ease-out);
-}
-
-details[open] > summary .disclosure {
-  rotate: 90deg;
-}
-
-details::details-content {
-  block-size: 0;
-  overflow-y: clip;
-  transition:
-    block-size 240ms var(--ease-out),
-    content-visibility 240ms allow-discrete;
-}
-
-details[open]::details-content {
-  block-size: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .disclosure,
-  details::details-content {
-    transition: none;
-  }
 }
 
 /* Buttons. The primary one is an ink plate; the quiet one is its outline. */

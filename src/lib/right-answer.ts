@@ -1,5 +1,4 @@
-// The «¿Todavía puedo…?» answer of one right and its share text, used by the list on the home page
-// and by the right's own page.
+// The «¿Todavía puedo…?» answer of one right and its share text, shown on the right's own page.
 
 import { ELECTION_DATE, daysBetween, madridToday } from './days.ts';
 import { formatDay } from './format.ts';
