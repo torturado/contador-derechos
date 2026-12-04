@@ -10,6 +10,7 @@ import { amnestySetbacks, notTracked } from '../data/rights.ts';
 import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 import { formatDay, plural, untilLabel } from '../lib/format.ts';
 import { chainsawPace } from '../lib/pace.ts';
+import { rightPath } from '../lib/right-answer.ts';
 import { SITE_NAME } from '../lib/seo.ts';
 import {
   LOSS_VERDICTS,
@@ -228,7 +229,7 @@ const prophecies = [
                   <ul class="mt-2 space-y-0.5 text-sm">
                     {change.affects.map(({ right, review }) => (
                       <li>
-                        <a href={`#${right.id}`}>{right.title}</a>:{' '}
+                        <a href={rightPath(right)}>{right.title}</a>:{' '}
                         <span
                           class:list={[
                             'font-semibold',
@@ -379,7 +380,7 @@ const prophecies = [
                     {prophecy.rights.map((right, index) => (
                       <>
                         {index > 0 && ', '}
-                        <a href={`#${right.id}`}>{right.title.charAt(0).toLowerCase() + right.title.slice(1)}</a>
+                        <a href={rightPath(right)}>{right.title.charAt(0).toLowerCase() + right.title.slice(1)}</a>
                       </>
                     ))}
                     .
