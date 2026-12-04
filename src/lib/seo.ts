@@ -43,6 +43,23 @@ function siteNodes(site: URL): [WebSite, Organization] {
   ];
 }
 
+const madridOffset = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Madrid', timeZoneName: 'longOffset' });
+
+/**
+ * Midnight in Madrid on an ISO date, with its UTC offset: «2026-12-02T00:00:00+01:00». Google asks for
+ * dates with a time and a time zone, and reads a bare date in its crawler's zone.
+ */
+function madridMidnight(isoDate: string): string {
+  // Midnight UTC is 01:00 or 02:00 in Madrid, before either daylight-saving change of the day, so it
+  // has the same offset as midnight in Madrid.
+  const zone = madridOffset.formatToParts(new Date(`${isoDate}T00:00:00Z`)).find((part) => part.type === 'timeZoneName')?.value;
+  const offset = zone?.match(/^GMT([+-]\d{2}:\d{2})$/)?.[1];
+  if (!offset) {
+    throw new Error(`No UTC offset for ${isoDate} in Madrid.`);
+  }
+  return `${isoDate}T00:00:00${offset}`;
+}
+
 export interface PageMeta {
   /** Path of the page, with its trailing slash. */
   path: string;
@@ -94,6 +111,7 @@ function pageNodes(page: PageMeta, site: URL): Array<WebPage | BreadcrumbList> {
  */
 export function rightArticle(right: TrackedRight, page: PageMeta & { headline: string }, site: URL): Article {
   const url = absolute(page.path, site);
+  const published = madridMidnight(right.listedOn);
   return {
     '@type': 'Article',
     '@id': `${url}#article`,
@@ -103,9 +121,9 @@ export function rightArticle(right: TrackedRight, page: PageMeta & { headline: s
     description: page.description,
     image: page.image,
     inLanguage: LANGUAGE,
-    datePublished: right.listedOn,
+    datePublished: published,
     // A right listed after the last check has not been checked since, so its page is as old as its listing.
-    dateModified: right.listedOn > watch.checkedAt ? right.listedOn : watch.checkedAt,
+    dateModified: Date.parse(published) > Date.parse(watch.checkedAt) ? published : watch.checkedAt,
     author: { '@id': organizationId(site) },
     publisher: { '@id': organizationId(site) },
     about: right.lawsWatched.map((law) => ({
