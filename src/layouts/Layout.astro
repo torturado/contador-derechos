@@ -164,7 +164,7 @@ const sections = [
         </nav>
       </div>
       <p class="condensed flex flex-wrap justify-between gap-x-6 border-b border-ink py-1.5 text-sm text-muted">
-        <span>Día <span data-days-since={ELECTION_DATE}>{daysBetween(ELECTION_DATE, today)}</span> desde las elecciones del 29-N</span>
+        <span>Día <span data-days-since={ELECTION_DATE} data-days-since-election>{daysBetween(ELECTION_DATE, today)}</span> desde las elecciones del 29-N</span>
         <span class="first-letter:uppercase" data-today>{formatLongDay(today)}</span>
       </p>
     </header>
@@ -192,10 +192,10 @@ const sections = [
 
     <script>
       import { linkEvent, track } from '../lib/analytics.ts';
-      import { ELECTION_DATE, daysBetween, madridToday } from '../lib/days.ts';
 
-      // The share text carries today's day count, and a built page is served for a day or more.
-      const daysSinceElection = String(daysBetween(ELECTION_DATE, madridToday()));
+      // The share text carries today's day count. The masthead shows it, already corrected for a page
+      // built on an earlier day by the script at the top of the body.
+      const daysSinceElection = document.querySelector('[data-days-since-election]')?.textContent ?? '';
       for (const link of document.querySelectorAll<HTMLAnchorElement>('a[data-share-template]')) {
         const text = (link.dataset.shareTemplate ?? '').replace('{dias}', daysSinceElection);
         link.href = `https://x.com/intent/post?${new URLSearchParams({ text, url: link.dataset.shareUrl ?? '' }).toString()}`;
