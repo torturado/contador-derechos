@@ -4,7 +4,7 @@ Esta web cuenta los derechos que PP y Vox han quitado según el BOE. Su valor es
 
 ## Rutina
 
-1. `git pull` en `main` y `pnpm install`.
+1. `git pull` en `main` y `pnpm install`. Si `checkedAt` de `src/data/boe-watch.json` no es de hoy y en Madrid ya son las 12:00 o más tarde, la acción diaria no ha corrido o ha fallado. Lánzala con `gh workflow run check-boe.yml`, espera a que termine (`gh run watch <id> --exit-status`) y vuelve a hacer `git pull`. Si falla, abre una incidencia con el error.
 2. `pnpm pending:reviews` lista todos los cambios del BOE sin veredicto, agrupados por derecho. Sale con estado 1 si hay alguno. Ese listado es la cola de trabajo. Las incidencias «Revisar cambios del BOE del …» que abre `.github/workflows/check-boe.yml` solo traen los cambios nuevos de cada día (`gh issue list --state open`).
 3. Pon un veredicto a cada cambio pendiente (ver «Veredictos»).
 4. Investiga lo que no llega por el BOE (ver «Investigación»).
